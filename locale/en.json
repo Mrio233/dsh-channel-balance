@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "OpenCode Go usage",
+    "description": "Show color-coded remaining OpenCode Go quota, per-window progress, and relative reset countdowns only while an OpenCode Go model is selected.",
+    "detail": "docs/DETAIL.md"
+  }
+}

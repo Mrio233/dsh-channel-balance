@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.2.1
+
+- Make the compact badge feel native: text-like trigger, subtle hover state, and a small status dot instead of a filled gradient pill.
+- Redesign the popover as a neutral DSH-style floating surface with flat rows, thin dividers, and thin progress bars.
+- Change automatic quota refresh from 2 minutes to 5 minutes.
+
+## 0.2.0
+
+- Redesign the composer badge with theme-aware status colors instead of a gray pill.
+- Add a hover/focus popover with per-window progress bars.
+- Show exact reset timestamps and relative countdowns such as `2 天 4 小时后重置`.
+- Update countdowns every 30 seconds.
+- Use DSH light/dark theme aliases for surfaces, borders, labels, and success/warn/error states.
+- Add color-tone and countdown tests.
+
+## 0.1.1
+
+- Display remaining quota instead of the upstream used percentage.
+- Show remaining, used, and reset details in the tooltip.
+- Hide the badge unless the current session provider is OpenCode Go.
+- Hide immediately while switching away from OpenCode Go.
+- Use DSH's shared model directory and `modelSelection` projection for provider detection.
+- Add normalized `percentUsed` / `percentRemaining` fields to the API payload.
+- Add unit tests, package documentation, locale metadata, and CI.
+
+## 0.1.0
+
+- Initial DSH OpenCode Go quota badge.
+- Authenticated Host route backed by DSH credentials.
+- Five-hour, weekly, and monthly quota windows.
+- Automatic refresh and click-to-refresh.

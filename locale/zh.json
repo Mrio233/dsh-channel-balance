@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "OpenCode Go 余量",
+    "description": "仅在当前选择 OpenCode Go 时显示彩色余量徽标、进度条，以及“几天几小时后重置”的倒计时。",
+    "detail": "docs/DETAIL.zh-CN.md"
+  }
+}

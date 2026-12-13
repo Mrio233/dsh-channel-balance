@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a reproducible plugin problem
+title: "[bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include API keys, `.credentials.yaml`, private session content, or screenshots containing account identifiers.
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH version
+      placeholder: "0.3.0-rc.1"
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      placeholder: "0.1.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Current provider
+      options:
+        - opencode-go
+        - another provider
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Include model-switch behavior and the sanitized badge tooltip.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics
+      description: Do not include secrets.

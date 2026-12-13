@@ -1,0 +1,13 @@
+node_modules/
+coverage/
+dist/
+*.tgz
+*.log
+*.bak-*
+.credentials*
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
