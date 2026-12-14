@@ -16,7 +16,7 @@ This guide covers the recommended DSH Plugin Manager flow, the CLI flow, a fully
 3. Enter one of:
    - GitHub URL: `https://github.com/Mrio233/dsh-opencode-go-usage`
    - Local checkout: `C:\work\dsh-opencode-go-usage`
-   - Tarball: `C:\work\dsh-opencode-go-usage-0.2.1.tgz`
+   - Tarball: `C:\work\dsh-opencode-go-usage-0.3.0.tgz`
 4. Wait for the package inspection to show `dsh-opencode-go-usage`.
 5. Install the package.
 6. Select **立即启用** / **Enable now** when offered.
@@ -41,7 +41,7 @@ dsh plugin --profile desktop add "github:Mrio233/dsh-opencode-go-usage"
 dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage"
 
 # Tarball
-dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage-0.2.1.tgz"
+dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage-0.3.0.tgz"
 ```
 
 `dsh plugin` forwards `add` to pnpm. It installs the dependency but does **not** enable a bundle by itself. Then do one of the following:
@@ -175,4 +175,4 @@ Create a release tarball from a clean checkout:
 npm pack
 ```
 
-This produces `dsh-opencode-go-usage-0.2.1.tgz`. Attach it to a GitHub release or install it through the plugin manager using its absolute path. Users still need the DSH Host to access the OpenCode usage API at runtime; the plugin does not bundle an offline copy of the provider service.
+This produces `dsh-opencode-go-usage-0.3.0.tgz`. Attach it to a GitHub release or install it through the plugin manager using its absolute path. Users still need the DSH Host to access the OpenCode usage API or DeepSeek balance API at runtime; the plugin does not bundle an offline copy of the provider service.

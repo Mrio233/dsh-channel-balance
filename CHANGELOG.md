@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Add provider-aware DeepSeek support for `deepseek-official` and `deepseek-account`.
+- Show official DeepSeek wallet balances instead of fake weekly/monthly limits.
+- Read the signed-in DSH DeepSeek account wallet first for `deepseek-account`; fall back to `DEEPSEEK_API_KEY`.
+- Add deepseek balance parsing, account wallet normalization, and balance-tone tests.
+- Add the authenticated `/api/dsh-usage` route while keeping `/api/dsh-opencode-go-usage` for older clients.
+- Update the READMEs, configuration docs, and release package for the new provider mode.
+
 ## 0.2.1
 
 - Make the compact badge feel native: text-like trigger, subtle hover state, and a small status dot instead of a filled gradient pill.
@@ -31,3 +40,4 @@
 - Authenticated Host route backed by DSH credentials.
 - Five-hour, weekly, and monthly quota windows.
 - Automatic refresh and click-to-refresh.
+

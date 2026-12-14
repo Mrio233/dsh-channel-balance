@@ -9,8 +9,9 @@ package.json
   dsh.client.inject ─────────────► DSH client services/packages
 
 lib/index.js        Host plugin: authenticated route, credentials, upstream request
-lib/usage.js        Pure normalization helpers
-lib/client.js       Browser plugin: slot registration, provider gating, UI
+lib/usage.js        Pure OpenCode Go quota normalization helpers
+lib/deepseek.js     Pure DeepSeek API/account balance normalization helpers
+lib/client.js       Browser plugin: slot registration, provider gating, Go and DeepSeek UI
 ```
 
 ## Host half
@@ -22,22 +23,32 @@ export const name = 'opencode-go-usage'
 export const inject = ['webServer', 'credentials']
 ```
 
-It registers one exact route:
+It registers the authenticated provider route plus a legacy Go route:
 
 ```js
 ctx.webServer.register({
   kind: 'exact',
+  path: '/api/dsh-usage',
+  auth: 'required',
+  resource: async request => { /* provider query */ },
+})
+ctx.webServer.register({
+  kind: 'exact',
   path: '/api/dsh-opencode-go-usage',
   auth: 'required',
-  resource: async request => { /* ... */ },
+  resource: async request => { /* forced opencode-go */ },
 })
 ```
 
-The host performs exactly one upstream request per cache miss:
+The Host performs one upstream request per provider and cache miss:
 
 ```text
-GET https://opencode.ai/zen/go/v1/usage
-Authorization: Bearer <OPENCODE_GO_API_KEY resolved by DSH>
+opencode-go        GET https://opencode.ai/zen/go/v1/usage
+                   Authorization: Bearer <OPENCODE_GO_API_KEY>
+deepseek-official  GET https://api.deepseek.com/user/balance
+                   Authorization: Bearer <DEEPSEEK_API_KEY>
+deepseek-account   DSH deepseekAccount.getBalance(...) first
+                   then the API-key balance endpoint as fallback
 ```
 
 The response is normalized before it leaves the host. The browser never sees:
@@ -76,8 +87,8 @@ Inside the component:
 2. `useSyncExternalStore` subscribes to that directory's snapshot.
 3. `snapshot.pending.provider` wins while a switch is pending, otherwise `snapshot.current.provider` is used.
 4. `modelSelection` projection is a fallback for clients where the directory is not yet materialized.
-5. The component returns `null` unless the provider matches OpenCode Go.
-6. Only a visible Go component starts the 120-second timer and performs the authenticated GET.
+5. The component returns `null` unless the provider matches Go or one of the supported DeepSeek provider ids.
+6. Only a visible component starts the 5-minute timer and performs the authenticated GET for the current provider.
 
 The registration is deliberately kept in `conversation.input.right`, not inside the model selector, so the badge remains an independent button with its own click-to-refresh behavior.
 
@@ -99,7 +110,8 @@ The compact trigger and popover are styled with DSH theme aliases instead of har
 - `--dsw-alias-bg-layer-1` / `--dsw-alias-bg-layer-3` adapt the surface to light and dark themes.
 - `--dsw-alias-label-primary`, `--dsw-alias-label-secondary`, and `--dsw-alias-label-tertiary` provide readable text contrast.
 - The popover uses no native `title` tooltip; it is rendered on hover/focus so the layout, progress bars, exact reset timestamp, and relative countdown are under our control.
-- Relative countdowns are recalculated every 30 seconds; the popover can be opened by mouse hover or keyboard focus.
+- Relative reset countdowns are recalculated every 30 seconds for Go; DeepSeek uses a balance layout with total/recharge/bonus rows and a no-reset note.
+- The popover can be opened by mouse hover or keyboard focus.
 
 ## Failure isolation
 
@@ -107,7 +119,8 @@ The compact trigger and popover are styled with DSH theme aliases instead of har
 - Network failure: host returns `network_error`; the client renders `读取失败`.
 - Bad upstream shape: host returns `unexpected_response`; no client exception is thrown.
 - Aborted request: host returns `cancelled`; the client’s fetch rejection is handled by its error state.
-- Provider not Go: client returns `null`; it does not fetch or start a timer.
+- Provider not supported: client returns `null`; it does not fetch or start a timer.
+- DeepSeek account read failure: Host falls back to `DEEPSEEK_API_KEY`; if that also fails, the structured error is shown.
 
 ## Compatibility contract
 
@@ -117,5 +130,5 @@ The client depends on DSH client services introduced around DSH `0.3.0-rc.1`:
 - `@deepseek-ai/dsh-client-ui-session`
 - `@deepseek-ai/dsh-client-ui-model-selection`
 
-The Host depends on `webServer` and `credentials` services. If a future DSH version changes `modelDirectories.directoryFor()` or the slot declaration, update `dsh.client.inject` and `lib/client.js` together, then run the provider-switch integration test.
+The Host depends on `webServer` and `credentials`, and optionally reads `deepseekAccount` for the signed-in DeepSeek wallet. If a future DSH version changes `modelDirectories.directoryFor()`, `deepseekAccount.getBalance()`, or the slot declaration, update the adapters and rerun the provider-switch integration test.
 

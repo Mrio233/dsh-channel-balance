@@ -4,8 +4,8 @@
 
 Check these in order:
 
-1. **Is the current provider OpenCode Go?**
-   The badge is intentionally hidden for every other provider. Open the model selector; it should say a Go model such as `DeepSeek V4.1 Flash`.
+1. **Is the current provider supported?**
+   The badge only appears for `opencode-go`, `deepseek-account`, and `deepseek-official`. Other providers intentionally hide it. Test provider switching in a new session if you do not want to change the current conversation.
 
 2. **Is the plugin enabled?**
    Open **插件**, find `dsh-opencode-go-usage`, and confirm that its bundle is enabled.
@@ -23,8 +23,9 @@ Check these in order:
 
 The Host could not resolve `OPENCODE_GO_API_KEY`.
 
-- Open DSH settings and add the credential with that exact name.
+- For Go, add `OPENCODE_GO_API_KEY`; for DeepSeek API, add a valid `DEEPSEEK_API_KEY`.
 - Confirm the provider’s `apiKeyEnv` points to the same name.
+- `deepseek-account` first tries the signed-in DSH wallet; if that is unavailable it falls back to `DEEPSEEK_API_KEY`.
 - Fully restart DSH after changing credentials.
 
 ## `读取失败`
@@ -33,17 +34,17 @@ Hover the badge to see the detailed message.
 
 | Detail | Fix |
 |---|---|
-| `network_error` | Check the Host network, DNS, proxy, or firewall to `opencode.ai` |
+| `network_error` | Check the Host network, DNS, proxy, or firewall to `opencode.ai` or `api.deepseek.com` |
 | `invalid_response` | The endpoint returned HTML/non-JSON; check proxy or provider status |
-| `upstream_error` | Check the status/message and whether the API key is accepted |
+| `upstream_error` | Check the upstream message and whether the API key is valid; an invalid DeepSeek key reports `Authentication Fails` |
 | `unexpected_response` | The upstream schema changed; update or report the plugin |
 | `credential_missing` | Add the credential |
 
-The plugin does not fall back to another provider or another key.
+`deepseek-account` falls back from the DSH account wallet to `DEEPSEEK_API_KEY`; unrelated providers are never mixed.
 
 ## Badge remains after switching provider
 
-This is a bug in the provider-gating path. Verify the installed build is at least `0.2.1`, reload/restart DSH, and check that the package is not installed twice (for example, an older manual copy plus a GitHub install). The correct behavior is:
+This is a bug in the provider-gating path. Verify the installed build is at least `0.3.0`, reload/restart DSH, and check that the package is not installed twice (for example, an older manual copy plus a GitHub install). The correct behavior is:
 
 - Go model selected: visible
 - switch pending or completed to another provider: hidden
@@ -78,7 +79,7 @@ Only one `dsh-opencode-go-usage` dependency and one bundle entry should remain.
 
 - DSH plugin manager: install output and client sync status
 - DSH Host logs: route registration and upstream errors
-- Browser DevTools: network request to `/api/dsh-opencode-go-usage`
+- Browser DevTools: network request to `/api/dsh-usage?provider=...`
 - `npm test`: client visibility and normalization unit tests
 - `npm run check`: syntax checks
 

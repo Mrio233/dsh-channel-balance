@@ -1,7 +1,7 @@
 {
   "name": "dsh-opencode-go-usage",
-  "version": "0.2.1",
-  "description": "A color-coded, provider-aware OpenCode Go quota badge for the DeepSeek Harness composer with relative reset countdowns.",
+  "version": "0.3.0",
+  "description": "Provider-aware OpenCode Go quota and DeepSeek balance badge for the DeepSeek Harness composer, with relative reset countdowns and five-minute refresh.",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -14,6 +14,7 @@
     "lib/index.js",
     "lib/client.js",
     "lib/usage.js",
+    "lib/deepseek.js",
     "locale",
     "docs",
     "cordis.patch.yml",
@@ -22,7 +23,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "check": "node --check lib/index.js && node --check lib/usage.js && node --check lib/client.js",
+    "check": "node --check lib/index.js && node --check lib/usage.js && node --check lib/deepseek.js && node --check lib/client.js",
     "test": "node --test"
   },
   "keywords": [
@@ -32,7 +33,10 @@
     "opencode",
     "opencode-go",
     "quota",
-    "usage"
+    "usage",
+    "deepseek",
+    "balance",
+    "provider-usage"
   ],
   "engines": {
     "node": ">=22.19"

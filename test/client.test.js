@@ -72,6 +72,23 @@ const quotaState = {
   },
 }
 
+const balanceState = {
+  phase: 'ready',
+  provider: 'deepseek-official',
+  data: {
+    ok: true,
+    provider: 'deepseek-official',
+    kind: 'balance',
+    displayName: 'DeepSeek',
+    source: 'api-key',
+    fetchedAt: '2026-12-13T00:00:00.000Z',
+    isAvailable: true,
+    balances: [
+      { currency: 'CNY', total: 88.5, granted: 8.5, toppedUp: 80 },
+    ],
+  },
+}
+
 function textOf(node) {
   if (node === null || node === undefined || node === false) return ''
   if (Array.isArray(node)) return node.map(textOf).join(' ')
@@ -191,3 +208,59 @@ test('maps remaining quota to visual status tones', () => {
   assert.equal(h.exported.__test.toneFor(undefined), 'muted')
 })
 
+test('renders DeepSeek balance when the selected provider is deepseek-official', () => {
+  const h = createHarness({
+    currentProvider: 'deepseek-official',
+    state: balanceState,
+    initialStates: [balanceState, false, false, now],
+  })
+  const rendered = render(h, 'deepseek-official')
+  assert.equal(rendered.type, 'div')
+  assert.equal(rendered.props['data-provider-usage'], 'deepseek-official')
+  assert.equal(rendered.props['data-tone'], 'good')
+  const text = textOf(rendered)
+  assert.match(text, /DeepSeek/)
+  assert.match(text, /余额/)
+  assert.match(text, /88\.50/)
+  assert.doesNotMatch(text, /5h/)
+  const button = findByType(rendered, 'button')
+  assert.match(button.props['aria-label'], /无周期重置/)
+})
+
+test('DeepSeek popover shows available, topped-up, and granted balances', () => {
+  const h = createHarness({
+    currentProvider: 'deepseek-account',
+    state: balanceState,
+    initialStates: [balanceState, true, false, now],
+  })
+  const rendered = render(h, 'deepseek-account')
+  const popover = findByClass(rendered, 'dsh-ocg-popover')
+  assert.ok(popover, 'popover should render on hover')
+  const text = textOf(popover)
+  assert.match(text, /DeepSeek 账号 余额/)
+  assert.match(text, /CNY 可用余额/)
+  assert.match(text, /充值/)
+  assert.match(text, /赠送/)
+  assert.match(text, /余额制，无周期性重置/)
+  assert.match(text, /每 5 分钟自动刷新/)
+  assert.match(text, /点击徽标刷新/)
+})
+
+test('recognizes both supported DeepSeek provider ids and ignores unrelated providers', () => {
+  const h = createHarness({ currentProvider: 'deepseek-official', state: balanceState })
+  const kind = h.exported.__test.providerUsageKind
+  assert.equal(kind('deepseek-official'), 'deepseek-official')
+  assert.equal(kind('deepseek-account'), 'deepseek-account')
+  assert.equal(kind('pi-ai/opencode-go'), 'opencode-go')
+  assert.equal(kind('zijian'), undefined)
+})
+
+test('maps balance levels and formats money without leaking provider strings', () => {
+  const h = createHarness({ currentProvider: 'deepseek-official', state: balanceState })
+  assert.equal(h.exported.__test.toneForBalance(0, 'CNY'), 'danger')
+  assert.equal(h.exported.__test.toneForBalance(5, 'CNY'), 'warn')
+  assert.equal(h.exported.__test.toneForBalance(20, 'CNY'), 'good')
+  assert.equal(h.exported.__test.toneForBalance(undefined, 'CNY'), 'muted')
+  assert.equal(h.exported.__test.formatMoney(88.5, 'CNY').replace(/\s/g, ''), '¥88.50')
+  assert.equal(h.exported.__test.overallTone(balanceState, 'deepseek-official'), 'good')
+})

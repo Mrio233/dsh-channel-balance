@@ -11,7 +11,8 @@
 | File | Purpose |
 |---|---|
 | `lib/index.js` | DSH Host plugin: authenticated usage route |
-| `lib/usage.js` | Pure response normalization helpers |
+| `lib/usage.js` | Pure OpenCode Go quota normalization helpers |
+| `lib/deepseek.js` | Pure DeepSeek balance and wallet normalization helpers |
 | `lib/client.js` | DSH client module: slot, provider detection, badge |
 | `cordis.patch.yml` | Inserts the host plugin into the DSH bundle |
 | `package.json` | DSH bundle/client manifests and test scripts |
@@ -25,7 +26,7 @@ npm test
 npm pack --dry-run
 ```
 
-`npm run check` runs `node --check` on the three JavaScript entry points. `npm test` uses Node's built-in test runner and does not require `npm install`.
+`npm run check` runs `node --check` on the four JavaScript entry points. `npm test` uses Node's built-in test runner and does not require `npm install`.
 
 ## Manual integration test
 
@@ -38,6 +39,8 @@ The important behavior is provider switching, not just rendering.
 5. Open the model selector, choose a model from another provider such as `gpt-6-astra`.
 6. Confirm the badge is absent while the selection is pending and after it settles.
 7. Switch back to the Go model and confirm the badge returns.
+8. Open a new session, choose a `deepseek-account` model, and confirm the badge shows wallet or API-key balance without inventing weekly/monthly limits.
+9. Choose a `deepseek-official` model and confirm an invalid key shows `读取失败` with the upstream detail in the popover.
 
 The repository's `test/client.test.js` covers the snapshot and pending-provider branches. The manual test catches DSH contract changes that unit tests cannot detect.
 

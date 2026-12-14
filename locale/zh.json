@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "OpenCode Go 余量",
-    "description": "仅在当前选择 OpenCode Go 时显示彩色余量徽标、进度条，以及“几天几小时后重置”的倒计时。",
+    "title": "OpenCode Go 与 DeepSeek 用量",
+    "description": "根据当前供应商显示 OpenCode Go 剩余额度或 DeepSeek 钱包余额，使用 DSH 原生风格并每 5 分钟刷新。",
     "detail": "docs/DETAIL.zh-CN.md"
   }
 }

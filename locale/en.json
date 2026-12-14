@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "OpenCode Go usage",
-    "description": "Show color-coded remaining OpenCode Go quota, per-window progress, and relative reset countdowns only while an OpenCode Go model is selected.",
+    "title": "OpenCode Go and DeepSeek usage",
+    "description": "Show OpenCode Go remaining quota or DeepSeek wallet balance for the current provider, with native DSH styling and five-minute refresh.",
     "detail": "docs/DETAIL.md"
   }
 }

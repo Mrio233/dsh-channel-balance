@@ -1,36 +1,36 @@
-# OpenCode Go usage
+# Provider usage
 
-A compact, provider-aware quota badge for the DeepSeek Harness composer.
+A compact, provider-aware usage badge for the DeepSeek Harness composer.
 
 ![Badge](assets/badge-popover.png)
 
 ## Behavior
 
-- Shows the **remaining** quota, not the upstream used percentage.
-- Shows 5-hour, weekly, and monthly windows.
-- Is mounted only when the current session provider is `opencode-go`.
-- Hides immediately if a model switch to another provider is pending.
-- Hover or focus opens a color-coded detail card with progress bars and relative reset countdowns.
-- Refreshes every 5 minutes and on click.
-- Relative countdowns update every 30 seconds.
-- Keeps the OpenCode API key inside the DSH Host.
+- `opencode-go`: shows **remaining** 5-hour, weekly, and monthly quota with progress bars, exact reset time, and relative countdown.
+- `deepseek-account`: reads the signed-in DSH DeepSeek wallet first, falling back to `DEEPSEEK_API_KEY`.
+- `deepseek-official`: reads official DeepSeek balance from `https://api.deepseek.com/user/balance`.
+- DeepSeek shows total, recharge, and bonus balance per currency and states that it has no periodic reset.
+- Unsupported providers hide the badge; a pending switch away hides the old view immediately.
+- Refreshes every 5 minutes and on click. Go countdowns update every 30 seconds.
+- Keeps API keys inside the DSH Host.
 
 ## Install
 
-See the repository [installation guide](INSTALL.md). The short version is:
+See [installation](INSTALL.md). Short version:
 
 1. DSH → 插件 → 添加插件.
 2. Enter the GitHub URL or local folder path.
 3. Install and choose **Enable now**.
-4. Restart/reload DSH.
+4. Restart/reload DSH if requested.
 
 ## Configure
 
-The provider id must be `opencode-go` and `OPENCODE_GO_API_KEY` must exist in DSH credentials.
-See [configuration](CONFIGURATION.md) for the provider and API details.
+- Go requires provider id `opencode-go` and `OPENCODE_GO_API_KEY`.
+- DeepSeek API requires a valid `DEEPSEEK_API_KEY`.
+- DeepSeek Account requires a signed-in DSH DeepSeek account.
+
+See [configuration](CONFIGURATION.md) for details.
 
 ## Security
 
-The client receives only normalized quotas and reset times. It never receives the API key.
-The Host route is authenticated and same-origin.
-
+The client receives only normalized usage/balance data. It never receives provider keys or DSH account tokens. Host routes are authenticated and same-origin.

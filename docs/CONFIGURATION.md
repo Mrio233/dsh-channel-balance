@@ -1,8 +1,19 @@
 # Configuration
 
-## Provider configuration
+## Supported providers
 
-The plugin expects a DSH `llm-pi-ai` provider whose **provider id is exactly `opencode-go`**. The provider name is not used for routing logic.
+The badge follows the provider id from DSH's per-session model directory:
+
+| Provider id | Data source |
+|---|---|
+| `opencode-go` (also `*/opencode-go`) | OpenCode Go rolling quota API |
+| `deepseek-account` | Signed-in DSH DeepSeek account wallet, with `DEEPSEEK_API_KEY` fallback |
+| `deepseek-official` | `https://api.deepseek.com/user/balance` with `DEEPSEEK_API_KEY` |
+| anything else | Badge hidden |
+
+### OpenCode Go
+
+The plugin expects a DSH `llm-pi-ai` provider whose provider id is exactly `opencode-go`:
 
 ```yaml
 - id: llm-pi-ai
@@ -21,28 +32,70 @@ The plugin expects a DSH `llm-pi-ai` provider whose **provider id is exactly `op
               - image
 ```
 
-Provider ids with a prefix are also recognized when they end in `/opencode-go`, but the recommended id is plain `opencode-go`.
+### DeepSeek
 
-## Credentials
+DSH's built-in DeepSeek deployments use:
 
-The Host calls:
+- `deepseek-account` for the signed-in DeepSeek account route.
+- `deepseek-official` for the API-key route.
+
+No extra provider entry is required for these built-in routes. Configure a valid `DEEPSEEK_API_KEY` through DSH's credential/model settings for the API-key route.
+
+## Credentials and account access
+
+The Host resolves:
 
 ```js
 await ctx.credentials.resolve('OPENCODE_GO_API_KEY')
+await ctx.credentials.resolve('DEEPSEEK_API_KEY')
 ```
 
-Therefore the key must be present in DSH's credential store under the exact reference name `OPENCODE_GO_API_KEY`.
+For `deepseek-account` the Host first calls the signed-in DSH account service:
+
+```js
+const account = ctx.get('deepseekAccount')
+const details = await account.getBalance({
+  version: process.env.DSH_CLIENT_VERSION ?? '0.3.0-rc.1',
+  locale: 'zh-CN',
+  timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60,
+})
+```
+
+The account service reports recharge (`value`) and bonus (`bonusWallets`) wallets separately. The Host converts them to one total per currency. If the account service is unavailable, signed out, or fails, the Host falls back to `DEEPSEEK_API_KEY` and the official balance endpoint.
+
+The API-key route calls:
+
+```text
+GET https://api.deepseek.com/user/balance
+Authorization: Bearer <DEEPSEEK_API_KEY>
+```
+
+Expected upstream body:
+
+```json
+{
+  "is_available": true,
+  "balance_infos": [
+    {
+      "currency": "CNY",
+      "total_balance": "88.50",
+      "granted_balance": "8.50",
+      "topped_up_balance": "80.00"
+    }
+  ]
+}
+```
 
 Do not:
 
-- put the key in `package.json`
-- put the key in a client-side config
-- commit `.credentials.yaml`
-- put the key in a GitHub workflow secret that is shipped to the client
-
-The browser only receives the quota snapshot. It never receives the credential reference value.
+- put keys in `package.json`
+- put keys in a client-side config
+- commit `.credentials.yaml` or `.env`
+- expose account tokens to the client
 
 ## What the UI shows
+
+### OpenCode Go
 
 | Window | Main badge label | Popover detail |
 |---|---|---|
@@ -50,36 +103,57 @@ The browser only receives the quota snapshot. It never receives the credential r
 | week | `周 X%` | `X 天 Y 小时后重置` + exact reset time |
 | month | `月 X%` | `X 天 Y 小时后重置` + exact reset time |
 
-`X` is the **remaining** percentage: `100 - upstream.usage.<window>.percent`. The popover progress bar is based on `X`; the exact reset timestamp is shown next to the relative countdown.
+`X` is the remaining percentage: `100 - upstream.usage.<window>.percent`.
 
-The badge is rendered only when the current session model provider is OpenCode Go. It also disappears while a model switch to another provider is pending.
+### DeepSeek
+
+| Where | Content |
+|---|---|
+| Compact badge | `DeepSeek · 余额 ¥X.XX` using the primary currency |
+| Popover | Every returned currency: available total, recharge balance, bonus balance |
+| Status | `余额可用`, `余额偏低` (below 10 CNY or 2 USD), `余额不足` (zero), or `余额不可用` |
+| Footer note | `余额制，无周期性重置；充值到账或调用后会更新。` |
+| Source | `DSH 账号` or `DeepSeek API Key` depending on the path used |
+
+DeepSeek does not expose a rolling/weekly/monthly reset window in this plugin; the UI does not invent one.
+
+The badge is rendered only when the current session model provider is a supported provider. It disappears while switching to another provider.
 
 ## Refresh behavior
 
 | Behavior | Value |
 |---|---|
 | Automatic refresh in the browser | 5 minutes |
-| Host-side successful-response cache | 20 seconds |
+| Host-side successful-response cache | 20 seconds per provider |
 | Browser request cache | `no-store` |
 | Upstream request timeout | 15 seconds |
 | Manual refresh | Click the badge |
 
-These are implementation constants in `lib/index.js` and `lib/client.js`; change them only with a test and a release note.
+## HTTP routes
 
-## HTTP route
+Current route:
+
+```text
+GET /api/dsh-usage?provider=opencode-go
+GET /api/dsh-usage?provider=deepseek-account
+GET /api/dsh-usage?provider=deepseek-official
+```
+
+Legacy route retained for old clients:
 
 ```text
 GET /api/dsh-opencode-go-usage
 ```
 
-The route is registered with `auth: 'required'` and is same-origin. It never returns the API key or the raw upstream response.
+Routes use `auth: 'required'` and are same-origin. They never return a key or raw upstream body.
 
-### Success shape
+### OpenCode Go success shape
 
 ```json
 {
   "ok": true,
   "provider": "opencode-go",
+  "kind": "windows",
   "displayName": "OpenCode Go",
   "fetchedAt": "2026-12-13T00:00:00.000Z",
   "windows": [
@@ -94,26 +168,49 @@ The route is registered with `auth: 'required'` and is same-origin. It never ret
 }
 ```
 
+### DeepSeek balance success shape
+
+```json
+{
+  "ok": true,
+  "provider": "deepseek-account",
+  "kind": "balance",
+  "displayName": "DeepSeek 账号",
+  "source": "account",
+  "fetchedAt": "2026-12-13T00:00:00.000Z",
+  "isAvailable": true,
+  "balances": [
+    {
+      "currency": "CNY",
+      "total": 88.5,
+      "granted": 8.5,
+      "toppedUp": 80
+    }
+  ]
+}
+```
+
+`source` is `account` for the DSH wallet path and `api-key` for the official endpoint path.
+
 ### Application-level errors
 
-The route returns a JSON body and leaves the HTTP response successful when the upstream call was reached but could not produce a usable result:
+The route returns a JSON body; upstream failures use HTTP 200 with `ok: false`:
 
 | `error` | Meaning |
 |---|---|
-| `credential_missing` | `OPENCODE_GO_API_KEY` is not configured |
+| `credential_missing` | Required credential is not configured |
 | `network_error` | DNS/TLS/connection failure |
 | `invalid_response` | upstream returned a non-JSON response |
-| `upstream_error` | upstream returned an HTTP error |
-| `unexpected_response` | no recognized usage windows |
+| `upstream_error` | upstream returned an HTTP error (for example an invalid API key) |
+| `unexpected_response` | no recognized windows or balance data |
 
-An unexpected internal failure returns HTTP 500 with `internal_error`. A cancelled request returns HTTP 499 with `cancelled`.
+Invalid provider ids return HTTP 400 `invalid_provider`. An unexpected internal failure returns HTTP 500 `internal_error`; a cancelled request returns HTTP 499 `cancelled`.
 
 ## Provider-switch behavior
 
-The client uses DSH's `modelDirectories.directoryFor(sessionId)` and subscribes to its snapshot store. It checks, in order:
+The client uses `modelDirectories.directoryFor(sessionId)` and subscribes to its snapshot store. It checks, in order:
 
 1. `snapshot.pending.provider` while a model switch is committing
 2. `snapshot.current.provider`
 
-As a fallback it reads the session's `modelSelection` projection. This makes the badge disappear immediately when leaving Go and reappear when the selection settles back on Go.
-
+As a fallback it reads the session's `modelSelection` projection. The component keys its request and loading state by provider, so switching between Go and DeepSeek never renders stale data from the previous provider.

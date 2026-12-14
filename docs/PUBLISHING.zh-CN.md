@@ -30,7 +30,7 @@ Get-ChildItem $repo -Recurse -File -Include *.md |
 ```bash
 git config user.name "你的名字"
 git config user.email "you@example.com"
-git commit -m "Initial release v0.2.1"
+git commit -m "Initial release v0.3.0"
 ```
 
 ## 3. 创建 GitHub 仓库
@@ -58,14 +58,14 @@ gh repo create dsh-opencode-go-usage --public --source=. --remote=origin --push
 已经生成了：
 
 ```text
-dist/dsh-opencode-go-usage-0.2.1.tgz
+dist/dsh-opencode-go-usage-0.3.0.tgz
 ```
 
 `dist/` 和 `*.tgz` 已被 `.gitignore` 排除，应该作为 GitHub Release 附件上传，而不是提交进源码：
 
 ```bash
-gh release create v0.2.1 dist/dsh-opencode-go-usage-0.2.1.tgz \
-  --title "v0.2.1" \
+gh release create v0.3.0 dist/dsh-opencode-go-usage-0.3.0.tgz \
+  --title "v0.3.0" \
   --notes-file CHANGELOG.md
 ```
 

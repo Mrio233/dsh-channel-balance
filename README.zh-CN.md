@@ -1,93 +1,96 @@
 # dsh-opencode-go-usage
 
-一个会判断当前供应商的 **OpenCode Go 余量徽标**，用于 DeepSeek Harness（DSH）输入框工具行。
+一个会跟随当前供应商切换的 **DeepSeek Harness（DSH）** 输入框用量徽标。
 
-只有当当前会话选择的供应商是 `opencode-go` 时才显示；切换到 `zijian`、`grok-pojia`、DeepSeek 或其他供应商时立即隐藏，切回 Go 后恢复显示。徽标显示的是**剩余额度**，不是已用额度。
-
-| 紧凑徽标 | 悬停详情 |
+| 当前供应商 | 显示内容 |
 |---|---|
-| ![紧凑徽标](docs/assets/badge-compact.png) | ![悬停详情](docs/assets/badge-popover.png) |
+| `opencode-go` | `5h`、周、月剩余额度与重置倒计时 |
+| `deepseek-official` / `deepseek-account` | DeepSeek 官方钱包余额，无周期性重置 |
+| 其他供应商 | 隐藏 |
+
+切换到其他供应商时立即隐藏；切回受支持的供应商后恢复对应视图。
+
+| Go 紧凑徽标 | Go 悬停详情 | DeepSeek 余额 |
+|---|---|---|
+| ![紧凑徽标](docs/assets/badge-compact.png) | ![悬停浮层](docs/assets/badge-popover.png) | ![DeepSeek 余额](docs/assets/deepseek-balance.png) |
 
 ## 功能
 
-- **按供应商显示**：基于 DSH 官方模型目录和当前模型选择判断，不会在其他供应商下残留。
-- **显示剩余额度**：上游返回已用百分比，本插件统一换算成 `剩余 = 100 - 已用`。
-- **三个窗口**：5 小时、本周、本月。
-- **彩色状态**：根据最低的剩余窗口显示绿色、橙色或红色。
-- **悬停详情**：每个窗口显示进度条、准确重置时间和“2 天 4 小时后重置”式倒计时。
-- **自动更新**：相对重置时间每 30 秒更新一次。
-- **密钥不进前端**：由 DSH Host 的 credentials 服务读取 `OPENCODE_GO_API_KEY`，浏览器只拿脱敏后的额度数据。
-- **同源认证接口**：使用 DSH `webServer` 的 `auth: 'required'` 路由。
-- **无遥测**：不包含分析、埋点或第三方上报。
-- **无需构建**：纯 ESM Host 入口和浏览器模块。
+- **按供应商显示**：读取 DSH 模型目录，包括正在切换中的 pending 供应商。
+- **OpenCode Go 余量**：显示 `5h`、周、月剩余百分比；上游返回的是已用百分比，统一换算成 `100 - 已用`。
+- **DeepSeek 余额**：`deepseek-account` 优先读取 DSH 已登录账号钱包；`deepseek-official` 使用 `DEEPSEEK_API_KEY` 调用官方余额接口。
+- **DeepSeek 钱包明细**：每种币种显示可用总额、充值余额和赠送余额。
+- **不伪造 DeepSeek 周期限制**：DeepSeek 浮层明确标注“余额制，无周期性重置”。
+- **克制的原生 UI**：透明文本按钮、一个 6px 状态点、主题浮层、细分隔线；无渐变、彩色广告卡或发光效果。
+- **每 5 分钟刷新**：空闲时每 5 分钟刷新；点击徽标立即刷新；Host 成功响应缓存 20 秒。
+- **密钥不进入前端**：`OPENCODE_GO_API_KEY` 和 `DEEPSEEK_API_KEY` 都由 DSH Host 的 credentials 服务读取。
+- **同源鉴权路由**：浏览器不直接请求上游供应商。
+- **无遥测**：不包含分析、追踪或会话内容采集。
 
 ## 工作方式
 
 ```text
-当前模型供应商
-      │
-      ▼
+DSH 模型选择器
+       │ 当前供应商
+       ▼
 conversation.input.right
-      │ 仅 provider === opencode-go
-      ▼
-GET /api/dsh-opencode-go-usage        （同源、已认证）
-      │
-      ▼
-DSH credentials.resolve('OPENCODE_GO_API_KEY')
-      │
-      ▼
-GET https://opencode.ai/zen/go/v1/usage
-      │
-      ▼
-{ percentUsed, percentRemaining, resetsAt }
-      │
-      ▼
-Go · 5h 95% · 周 75% · 月 88%
+       │
+       ├── opencode-go ──────► GET /api/dsh-usage?provider=opencode-go
+       │                         └─ DSH 凭据：OPENCODE_GO_API_KEY
+       │                            └─ https://opencode.ai/zen/go/v1/usage
+       │
+       └── deepseek-* ───────► GET /api/dsh-usage?provider=deepseek-account|deepseek-official
+                                 ├─ deepseek-account：DSH 账号钱包，API Key 回退
+                                 └─ deepseek-official：DEEPSEEK_API_KEY
+                                    └─ https://api.deepseek.com/user/balance
+```
+
+### DeepSeek 余额响应示例
+
+```json
+{
+  "ok": true,
+  "provider": "deepseek-account",
+  "kind": "balance",
+  "displayName": "DeepSeek 账号",
+  "source": "account",
+  "fetchedAt": "2026-12-13T00:00:00.000Z",
+  "isAvailable": true,
+  "balances": [
+    { "currency": "CNY", "total": 88.5, "granted": 8.5, "toppedUp": 80 }
+  ]
+}
 ```
 
 ## 环境要求
 
-- DeepSeek Harness `0.3.0-rc.1`（开发和实测版本）
-- `llm-pi-ai` 中配置供应商 `opencode-go`
-- DSH 凭据库中存在 `OPENCODE_GO_API_KEY`
-- Host 能访问 `https://opencode.ai/zen/go/v1/usage`
-- 开发和打包环境 Node.js `>=22.19`
+- DeepSeek Harness `0.3.0-rc.1`，或仍提供 `modelDirectories`、`slots` 客户端服务的兼容版本。
+- OpenCode Go：已配置 `opencode-go` 供应商，并有 `OPENCODE_GO_API_KEY` 凭据。
+- DeepSeek API：已配置 DeepSeek API 供应商，并有有效的 `DEEPSEEK_API_KEY`。
+- DeepSeek 账号：DSH 的 DeepSeek 账号已登录；账号钱包不可用时会回退到 `DEEPSEEK_API_KEY`。
+- Host 能访问对应供应商的接口。
+- Node.js `>=22.19`，仅用于开发或 CLI 打包。
 
 ## 安装
 
-### 方式一：DSH 插件管理页（推荐）
+### DSH 插件管理页（推荐）
 
-1. 把本目录上传到 GitHub，或保留在本地目录。
-2. 打开 DSH 左侧的 **插件 → 添加插件**。
-3. 输入以下任一地址：
-   - `https://github.com/Mrio233/dsh-opencode-go-usage`
-   - 本地绝对路径，例如 `C:\work\dsh-opencode-go-usage`
-4. 安装后选择 **立即启用**。
-5. 如界面提示需要重启，完整重启 DSH。
+1. 打开 **插件** → **添加插件**。
+2. 输入 `https://github.com/Mrio233/dsh-opencode-go-usage`。
+3. 安装后选择 **立即启用**。
+4. 如果插件管理器要求重启，重启 DSH。
 
-本包的 `package.json` 已声明 bundle patch 和 client entry，插件管理器应能自动识别。
+### CLI
 
-### 方式二：CLI + 手动启用
-
-```bash
-# GitHub（把占位用户名替换成你的 GitHub 用户名）
+```powershell
 dsh plugin --profile desktop add "github:Mrio233/dsh-opencode-go-usage"
-
-# 或本地目录
-dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage"
 ```
 
-CLI 只负责执行 pnpm 安装；安装后请在 DSH 插件页启用，或把 `dsh-opencode-go-usage` 追加到下面文件的 `dsh.profile.bundles`：
+CLI 只负责把依赖加入 pnpm。请在插件页启用 `dsh-opencode-go-usage`，或把它加入 `%USERPROFILE%\.dsh\profiles\desktop\package.json` 的 `dsh.profile.bundles`。
 
-```text
-%USERPROFILE%\.dsh\profiles\desktop\package.json
-```
+## 配置
 
-然后重启/刷新 DSH。完整的手动安装、离线安装和卸载步骤见 [docs/INSTALL.zh-CN.md](docs/INSTALL.zh-CN.md)。
-
-## 配置供应商和凭据
-
-供应商 ID 必须是 `opencode-go`。`llm-pi-ai` 的最小配置示例：
+### OpenCode Go
 
 ```yaml
 - id: llm-pi-ai
@@ -106,88 +109,90 @@ CLI 只负责执行 pnpm 安装；安装后请在 DSH 插件页启用，或把 `
               - image
 ```
 
-请通过 DSH 的凭据/设置界面添加 `OPENCODE_GO_API_KEY`。不要把 `.credentials.yaml`、`.env` 或密钥提交到 GitHub。
+通过 DSH 凭据设置添加 `OPENCODE_GO_API_KEY`。
+
+### DeepSeek
+
+内置 DeepSeek 供应商有两个 ID：
+
+- `deepseek-account`：DSH 登录账号钱包，读取失败时回退到 API Key。
+- `deepseek-official`：官方 API Key 路线。
+
+API Key 路线需要在 DSH 模型/凭据设置中配置有效的 `DEEPSEEK_API_KEY`。Host 会请求：
+
+```text
+GET https://api.deepseek.com/user/balance
+Authorization: Bearer <DEEPSEEK_API_KEY>
+```
+
+不要提交 `.credentials.yaml`、`.env` 或任何密钥。
 
 ## 显示规则
 
-| 状态 | 显示 |
+| 状态 | 结果 |
 |---|---|
-| 当前是 `opencode-go` | 显示带颜色的紧凑徽标：`5h`、`周`、`月` 三个剩余比例 |
+| 当前是 `opencode-go` | `5h / 周 / 月` 剩余额度 |
+| 当前是 `deepseek-account` | DeepSeek 账号钱包余额，并标注“余额制，无周期重置” |
+| 当前是 `deepseek-official` | 官方 API Key 余额 |
 | 当前是其他供应商 | 不渲染徽标 |
-| 鼠标悬停或键盘聚焦 | 打开详情卡，显示每个窗口的进度条、准确重置时间和相对倒计时 |
-| 正在切换到其他供应商 | 立即隐藏 |
-| 没有配置凭据 | `未配置` |
-| 网络或上游失败 | `读取失败`，详情在悬停卡片中 |
+| 正在切换供应商 | 旧视图立即隐藏 |
+| 凭据缺失 | 显示 `未配置` |
+| 网络、鉴权或上游失败 | 显示 `读取失败`，悬停查看详情 |
 | 点击徽标 | 立即刷新 |
-| 倒计时 | 相对重置时间每 30 秒更新 |
 | 空闲 | 每 5 分钟刷新一次 |
 
-Host 会缓存成功响应 20 秒，避免重复请求。
+悬停浮层会显示数据来源和更新时间。DeepSeek 按币种显示可用总额、充值余额和赠送余额，不显示重置倒计时。
 
-## API
+## HTTP 路由
+
+新路由：
+
+```text
+GET /api/dsh-usage?provider=opencode-go
+GET /api/dsh-usage?provider=deepseek-account
+GET /api/dsh-usage?provider=deepseek-official
+```
+
+兼容旧客户端的路由：
 
 ```text
 GET /api/dsh-opencode-go-usage
 ```
 
-成功响应示例：
-
-```json
-{
-  "ok": true,
-  "provider": "opencode-go",
-  "displayName": "OpenCode Go",
-  "fetchedAt": "2026-12-13T00:00:00.000Z",
-  "windows": [
-    {
-      "key": "5h",
-      "label": "5小时",
-      "percentUsed": 5,
-      "percentRemaining": 95,
-      "resetsAt": "2026-12-13T03:18:24.000Z"
-    }
-  ]
-}
-```
-
-上游接口不是正式稳定的公共 API；如果字段变化，需要更新插件。
+以上路由都是 exact、同源，并使用 DSH 的 `auth: 'required'`。
 
 ## 安全与隐私
 
-- API Key 只存在于 Host 进程，不会进入浏览器响应、DOM 或日志。
-- 浏览器只访问同源且需要认证的 DSH 路由。
-- 客户端不直接访问 `opencode.ai`。
-- 不上传凭据、会话内容、提示词或文件。
-- 唯一的外部请求是 Host 侧对 OpenCode usage 接口的查询。
-- 安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
+- 供应商密钥只存在于 DSH Host 进程，不进入客户端 payload、DOM 或日志。
+- 浏览器只接收归一化后的额度和余额数字以及时间戳。
+- DeepSeek 账号余额通过 DSH 已登录账号服务读取，本插件客户端接触不到账号 Token。
+- 不向分析服务发送凭据、提示词、文件或会话内容。
+- 安全问题请通过 [SECURITY.md](SECURITY.md) 私下报告。
 
 ## 文档
 
 - [安装与卸载](docs/INSTALL.zh-CN.md)
 - [配置与 API](docs/CONFIGURATION.md)
-- [架构说明](docs/ARCHITECTURE.md)
-- [故障排查](docs/TROUBLESHOOTING.md)
-- [开发与测试](docs/DEVELOPMENT.md)`n- [上传到 GitHub](docs/PUBLISHING.zh-CN.md)
+- [架构](docs/ARCHITECTURE.md)
+- [排障](docs/TROUBLESHOOTING.md)
+- [开发与测试](docs/DEVELOPMENT.md)
+- [发布到 GitHub](docs/PUBLISHING.zh-CN.md)
 - [English README](README.md)
 
 ## 开发
 
-```bash
-npm run check
+```powershell
 npm test
-npm pack --dry-run
+npm run check
+npm pack --pack-destination dist
 ```
 
-不需要构建。`lib/index.js` 是 Host 入口，`lib/client.js` 是浏览器入口；测试使用 Node 内置 test runner。
+测试覆盖供应商识别、切换隐藏、Go 额度归一化、DeepSeek API 余额解析、DeepSeek 账号钱包归一化、状态色和相对倒计时。
 
 ## 兼容性
 
-已在 DSH `0.3.0-rc.1` 和 `@deepseek-ai/dsh-client-ui-model-selection` `0.3.0-rc.1` 上实测。如果未来 DSH 改变模型目录或 slot 契约，需要更新 `dsh.client.inject` 并重新验证供应商切换。
+已在 DSH `0.3.0-rc.1` 和 `@deepseek-ai/dsh-client-ui-model-selection` `0.3.0-rc.1` 上实测。如果未来 DSH 改变模型目录、账号服务或 slot 契约，需要更新客户端/Host 适配并重新验证供应商切换。
 
 ## 许可证
 
-MIT，见 [LICENSE](LICENSE)。
-
-本项目是独立社区插件，与 OpenCode、DeepSeek Harness 官方无隶属关系。
-
-
+MIT
