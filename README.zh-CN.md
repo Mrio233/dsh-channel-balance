@@ -1,197 +1,185 @@
-# dsh-opencode-go-usage
+# dsh-channel-balance
 
-一个会跟随当前供应商切换的 **DeepSeek Harness（DSH）** 输入框用量徽标。
+一个面向 **DeepSeek Harness（DSH）** 的统一多渠道余额/额度插件。
 
-| 当前供应商 | 显示内容 |
-|---|---|
-| `opencode-go` | `5h`、周、月剩余额度与重置倒计时 |
-| `deepseek-official` / `deepseek-account` | DeepSeek 官方钱包余额，无周期性重置 |
-| 其他供应商 | 隐藏 |
+它在输入框添加跟随当前供应商的余额/额度徽标，在模型选择器每一行显示简略余额或额度，并支持自动识别自定义 Sub2API 渠道。
 
-切换到其他供应商时立即隐藏；切回受支持的供应商后恢复对应视图。
+## 插件作用
+
+- **OpenCode Go**：显示 `5h`、周、月剩余额度与重置倒计时。
+- **DeepSeek**：显示已登录 DSH 账号或 `DEEPSEEK_API_KEY` 对应钱包的官方余额；展示总额、充值、赠送，不伪造周期限制。
+- **自定义 Sub2API 渠道**：自动读取 DSH 供应商配置中的 `baseURL` 与 `apiKeyEnv`，查询其 Sub2API 用量接口，按 `displayName` 显示钱包余额或额度/订阅窗口。
+- **模型选择器额度提示**：模型菜单打开后，每个模型行会显示简略提示，如 `本月 75%`、`¥8.75`、`$74.64`、`$3.43`。
+- **查询路径记忆**：自定义渠道首次成功后记住该供应商的查询路径；后续只请求记忆路径，只有失败时才重新遍历全部候选路径。
+- **切换模型默认 high**：切换到新模型并完成选择后，如果该模型支持 `high` 推理等级且当前不是 high，会自动设为 `high`；之后同一模型下手动修改的等级不会被覆盖。
+- **克制的原生 UI**：透明输入框按钮、状态点、主题浮层、细分隔线，无渐变或广告卡。
+
+## 支持的渠道
+
+| DSH 中的供应商 | 查询方式 | 展示内容 |
+|---|---|---|
+| `opencode-go` | `OPENCODE_GO_API_KEY` 请求 `https://opencode.ai/zen/go/v1/usage` | `5h`、周、月剩余额度与重置倒计时 |
+| `deepseek-account` | 优先 DSH 已登录账号钱包；API Key 余额作为回退 | 各币种总额、充值、赠送余额；无周期性重置 |
+| `deepseek-official` | `DEEPSEEK_API_KEY` 请求 `https://api.deepseek.com/user/balance` | 同上钱包余额视图 |
+| 任意配置了 `baseURL` 与 `apiKeyEnv` 的自定义供应商 | 自动探测 Sub2API 用量接口 | 钱包余额或额度/订阅窗口、显示名、查询路径 |
+
+未配置或查询失败时会显示 `未配置` / `读取失败`，不会残留上一个供应商的数据。
 
 | Go 紧凑徽标 | Go 悬停详情 | DeepSeek 余额 |
 |---|---|---|
 | ![紧凑徽标](docs/assets/badge-compact.png) | ![悬停浮层](docs/assets/badge-popover.png) | ![DeepSeek 余额](docs/assets/deepseek-balance.png) |
 
-## 功能
+## 自定义 Sub2API 渠道
 
-- **按供应商显示**：读取 DSH 模型目录，包括正在切换中的 pending 供应商。
-- **OpenCode Go 余量**：显示 `5h`、周、月剩余百分比；上游返回的是已用百分比，统一换算成 `100 - 已用`。
-- **DeepSeek 余额**：`deepseek-account` 优先读取 DSH 已登录账号钱包；`deepseek-official` 使用 `DEEPSEEK_API_KEY` 调用官方余额接口。
-- **DeepSeek 钱包明细**：每种币种显示可用总额、充值余额和赠送余额。
-- **不伪造 DeepSeek 周期限制**：DeepSeek 浮层明确标注“余额制，无周期性重置”。
-- **克制的原生 UI**：透明文本按钮、一个 6px 状态点、主题浮层、细分隔线；无渐变、彩色广告卡或发光效果。
-- **每 5 分钟刷新**：空闲时每 5 分钟刷新；点击徽标立即刷新；Host 成功响应缓存 20 秒。
-- **密钥不进入前端**：`OPENCODE_GO_API_KEY` 和 `DEEPSEEK_API_KEY` 都由 DSH Host 的 credentials 服务读取。
-- **同源鉴权路由**：浏览器不直接请求上游供应商。
-- **无遥测**：不包含分析、追踪或会话内容采集。
+只需在 DSH 中照常配置供应商，插件会实时读取 DSH 设置，无需在插件里重复填写：
+
+```yaml
+zijian:
+  apiKeyEnv: ZIJIAN_API_KEY
+  api: openai-responses
+  baseURL: https://zzjgpt.cc
+  displayName: codex
+
+grok-pojia:
+  displayName: grok-破甲
+  apiKeyEnv: GROK_POJIA_API_KEY
+  api: openai-responses
+  baseURL: https://api.aivkey.com/v1
+```
+
+探测顺序：
+
+```text
+baseURL 以 /v1 结尾：
+  /v1/usage
+  /v1/sub2api/billing
+
+baseURL 不以 /v1 结尾：
+  /v1/usage
+  /usage
+  /api/v1/usage
+  /v1/sub2api/billing
+  /sub2api/billing
+```
+
+只有响应能识别为 Sub2API 用量数据时才判定成功，包括 `quota_limited`、`unrestricted` 钱包的 `balance`/`remaining`，或 `unrestricted` 订阅的日/周/月额度。
+
+成功后的 `供应商 -> 查询路径` 映射保存到：
+
+```text
+%USERPROFILE%\.dsh\profiles\<profile>\.dsh-channel-balance\routes.json
+```
+
+文件只保存查询路径，不保存密钥或响应内容。网关冷启动首次请求可能比预热后慢，因此单候选超时设为 15 秒、摘要接口总超时设为 20 秒。路径被记住后，后续请求先走记忆路径；若该请求失败，则删除记忆并重新遍历全部候选路径。
+
+## 模型选择器额度提示与默认 high
+
+客户端注册 `conversation.input.model.label` slot。模型菜单打开时会请求：
+
+```text
+GET /api/dsh-channel-balance/summaries
+```
+
+每个模型行根据当前供应商显示简略提示：
+
+- Go：剩余最低的窗口，如 `本月 75%`
+- DeepSeek：余额，如 `¥8.75`
+- Sub2API 钱包：如 `$74.64` / `$3.43`
+- Sub2API 额度：剩余额度窗口
+- 缺失或失败：`未配置` / `读取失败`
+
+提示异步加载，不阻塞模型菜单。客户端会合并并发请求，并缓存摘要 5 分钟。
+
+当用户通过模型选择器切换模型并等待选择完成后，如果新模型提供 `high` 推理等级且当前不是 `high`，插件会调用 DSH 正常的 `selectModel` 路径并传入 `reasoningEffort: 'high'`。同一模型后续手动修改的等级不会被覆盖；不支持 `high` 的模型保持默认。
 
 ## 工作方式
 
 ```text
-DSH 模型选择器
-       │ 当前供应商
-       ▼
-conversation.input.right
-       │
-       ├── opencode-go ──────► GET /api/dsh-usage?provider=opencode-go
-       │                         └─ DSH 凭据：OPENCODE_GO_API_KEY
-       │                            └─ https://opencode.ai/zen/go/v1/usage
-       │
-       └── deepseek-* ───────► GET /api/dsh-usage?provider=deepseek-account|deepseek-official
-                                 ├─ deepseek-account：DSH 账号钱包，API Key 回退
-                                 └─ deepseek-official：DEEPSEEK_API_KEY
-                                    └─ https://api.deepseek.com/user/balance
+DSH 模型选择器 / 输入框
+        │ 当前供应商与模型
+        ▼
+客户端：conversation.input.right 徽标 + conversation.input.model.label 额度提示
+        │ 同源鉴权请求
+        ▼
+Host 路由
+  GET /api/dsh-channel-balance/provider?provider=<id>[&refresh=1]
+  GET /api/dsh-channel-balance/summaries
+        │
+        ├── opencode-go ──────► OPENCODE_GO_API_KEY → OpenCode 用量接口
+        ├── deepseek-account → DSH 账号钱包 → API Key 回退
+        ├── deepseek-official → DEEPSEEK_API_KEY → DeepSeek 余额接口
+        └── 自定义 ──────────► DSH 设置 baseURL/apiKeyEnv
+                                 ├── 记忆路径（若存在）
+                                 └── 首次或失败时遍历 Sub2API 候选路径
 ```
 
-### DeepSeek 余额响应示例
+### 刷新与缓存
 
-```json
-{
-  "ok": true,
-  "provider": "deepseek-account",
-  "kind": "balance",
-  "displayName": "DeepSeek 账号",
-  "source": "account",
-  "fetchedAt": "2026-12-13T00:00:00.000Z",
-  "isAvailable": true,
-  "balances": [
-    { "currency": "CNY", "total": 88.5, "granted": 8.5, "toppedUp": 80 }
-  ]
-}
-```
-
-## 环境要求
-
-- DeepSeek Harness `0.3.0-rc.1`，或仍提供 `modelDirectories`、`slots` 客户端服务的兼容版本。
-- OpenCode Go：已配置 `opencode-go` 供应商，并有 `OPENCODE_GO_API_KEY` 凭据。
-- DeepSeek API：已配置 DeepSeek API 供应商，并有有效的 `DEEPSEEK_API_KEY`。
-- DeepSeek 账号：DSH 的 DeepSeek 账号已登录；账号钱包不可用时会回退到 `DEEPSEEK_API_KEY`。
-- Host 能访问对应供应商的接口。
-- Node.js `>=22.19`，仅用于开发或 CLI 打包。
+- 输入框自动刷新：5 分钟；点击徽标立即刷新。
+- 模型选择器摘要缓存：5 分钟，多行共享。
+- Host 成功结果缓存：每供应商 5 分钟。
+- 手动刷新（`refresh=1`）：跳过 Host 结果缓存，但仍优先使用记忆路径。
+- 失败结果不缓存，下一轮刷新即可自动恢复。
+- 密钥只由 DSH Host 凭据服务解析，绝不发送到浏览器。
 
 ## 安装
 
-### DSH 插件管理页（推荐）
+### 从 GitHub 安装（推荐）
 
-1. 打开 **插件** → **添加插件**。
-2. 输入 `https://github.com/Mrio233/dsh-opencode-go-usage`。
-3. 安装后选择 **立即启用**。
-4. 如果插件管理器要求重启，重启 DSH。
+1. 打开 DSH → **插件** → **添加插件**。
+2. 输入 `https://github.com/Mrio233/dsh-channel-balance`。
+3. 在插件页启用 `dsh-channel-balance`。
 
-### CLI
+CLI 等价写法：
 
 ```powershell
-dsh plugin --profile desktop add "github:Mrio233/dsh-opencode-go-usage"
+dsh plugin --profile desktop add "github:Mrio233/dsh-channel-balance"
 ```
 
-CLI 只负责把依赖加入 pnpm。请在插件页启用 `dsh-opencode-go-usage`，或把它加入 `%USERPROFILE%\.dsh\profiles\desktop\package.json` 的 `dsh.profile.bundles`。
+启用后如果 Host 路由尚未加载，重启 DSH。需要 DeepSeek Harness `0.3.0-rc.1` 或兼容版本，以及 Node.js 22.19+。
 
-## 配置
+### 从 Release 压缩包安装
 
-### OpenCode Go
-
-```yaml
-- id: llm-pi-ai
-  config:
-    providers:
-      opencode-go:
-        baseURL: https://opencode.ai/zen/go/v1
-        apiKeyEnv: OPENCODE_GO_API_KEY
-        models:
-          - id: deepseek-v4.1-flash
-            name: DeepSeek V4.1 Flash
-            contextWindow: 1000000
-            maxTokens: 384000
-            input:
-              - text
-              - image
+```powershell
+dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.4.0.tgz"
 ```
-
-通过 DSH 凭据设置添加 `OPENCODE_GO_API_KEY`。
-
-### DeepSeek
-
-内置 DeepSeek 供应商有两个 ID：
-
-- `deepseek-account`：DSH 登录账号钱包，读取失败时回退到 API Key。
-- `deepseek-official`：官方 API Key 路线。
-
-API Key 路线需要在 DSH 模型/凭据设置中配置有效的 `DEEPSEEK_API_KEY`。Host 会请求：
-
-```text
-GET https://api.deepseek.com/user/balance
-Authorization: Bearer <DEEPSEEK_API_KEY>
-```
-
-不要提交 `.credentials.yaml`、`.env` 或任何密钥。
-
-## 显示规则
-
-| 状态 | 结果 |
-|---|---|
-| 当前是 `opencode-go` | `5h / 周 / 月` 剩余额度 |
-| 当前是 `deepseek-account` | DeepSeek 账号钱包余额，并标注“余额制，无周期重置” |
-| 当前是 `deepseek-official` | 官方 API Key 余额 |
-| 当前是其他供应商 | 不渲染徽标 |
-| 正在切换供应商 | 旧视图立即隐藏 |
-| 凭据缺失 | 显示 `未配置` |
-| 网络、鉴权或上游失败 | 显示 `读取失败`，悬停查看详情 |
-| 点击徽标 | 立即刷新 |
-| 空闲 | 每 5 分钟刷新一次 |
-
-悬停浮层会显示数据来源和更新时间。DeepSeek 按币种显示可用总额、充值余额和赠送余额，不显示重置倒计时。
 
 ## HTTP 路由
 
-新路由：
+全部为同源、`auth: 'required'` 路由：
 
 ```text
-GET /api/dsh-usage?provider=opencode-go
-GET /api/dsh-usage?provider=deepseek-account
-GET /api/dsh-usage?provider=deepseek-official
+GET /api/dsh-channel-balance/provider?provider=<id>
+GET /api/dsh-channel-balance/provider?provider=<id>&refresh=1
+GET /api/dsh-channel-balance/summaries
 ```
 
-兼容旧客户端的路由：
+旧版本兼容别名：
 
 ```text
-GET /api/dsh-opencode-go-usage
+GET /api/dsh-usage?provider=<id>
+GET /api/dsh-opencode-go-usage?provider=<id>
+GET /api/dsh-channel-balance
 ```
-
-以上路由都是 exact、同源，并使用 DSH 的 `auth: 'required'`。
-
-## 安全与隐私
-
-- 供应商密钥只存在于 DSH Host 进程，不进入客户端 payload、DOM 或日志。
-- 浏览器只接收归一化后的额度和余额数字以及时间戳。
-- DeepSeek 账号余额通过 DSH 已登录账号服务读取，本插件客户端接触不到账号 Token。
-- 不向分析服务发送凭据、提示词、文件或会话内容。
-- 安全问题请通过 [SECURITY.md](SECURITY.md) 私下报告。
 
 ## 文档
 
-- [安装与卸载](docs/INSTALL.zh-CN.md)
-- [配置与 API](docs/CONFIGURATION.md)
+- [配置说明](docs/CONFIGURATION.md)
 - [架构](docs/ARCHITECTURE.md)
-- [排障](docs/TROUBLESHOOTING.md)
-- [开发与测试](docs/DEVELOPMENT.md)
-- [发布到 GitHub](docs/PUBLISHING.zh-CN.md)
-- [English README](README.md)
+- [详细行为](docs/DETAIL.zh-CN.md)
+- [排错](docs/TROUBLESHOOTING.md)
+- [开发](docs/DEVELOPMENT.md)
+- [安全](SECURITY.md)
 
-## 开发
+## 开发与测试
 
 ```powershell
-npm test
 npm run check
-npm pack --pack-destination dist
+npm test
+npm pack --dry-run
 ```
 
-测试覆盖供应商识别、切换隐藏、Go 额度归一化、DeepSeek API 余额解析、DeepSeek 账号钱包归一化、状态色和相对倒计时。
-
-## 兼容性
-
-已在 DSH `0.3.0-rc.1` 和 `@deepseek-ai/dsh-client-ui-model-selection` `0.3.0-rc.1` 上实测。如果未来 DSH 改变模型目录、账号服务或 slot 契约，需要更新客户端/Host 适配并重新验证供应商切换。
+测试覆盖 31 个用例：OpenCode Go 解析、DeepSeek API/账号余额、Sub2API 钱包/额度/订阅解析、候选路径生成、供应商切换、模型标签 slot 注册，以及默认 `high` 推理选择。
 
 ## 许可证
 

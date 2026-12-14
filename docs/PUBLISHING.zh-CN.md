@@ -14,7 +14,7 @@
 PowerShell 示例：
 
 ```powershell
-$repo = 'C:\work\dsh-opencode-go-usage'
+$repo = 'C:\work\dsh-channel-balance'
 $user = 'Mrio233'
 Get-ChildItem $repo -Recurse -File -Include *.md |
   ForEach-Object {
@@ -30,25 +30,25 @@ Get-ChildItem $repo -Recurse -File -Include *.md |
 ```bash
 git config user.name "你的名字"
 git config user.email "you@example.com"
-git commit -m "Initial release v0.3.0"
+git commit -m "Initial release v0.4.0"
 ```
 
 ## 3. 创建 GitHub 仓库
 
-在 GitHub 创建一个空仓库，名称建议为 `dsh-opencode-go-usage`，不要勾选自动生成 README 或 LICENSE。
+在 GitHub 创建一个空仓库，名称建议为 `dsh-channel-balance`，不要勾选自动生成 README 或 LICENSE。
 
 然后推送：
 
 ```bash
 git branch -M main
-git remote add origin https://github.com/Mrio233/dsh-opencode-go-usage.git
+git remote add origin https://github.com/Mrio233/dsh-channel-balance.git
 git push -u origin main
 ```
 
 使用 GitHub CLI 可以一条命令完成：
 
 ```bash
-gh repo create dsh-opencode-go-usage --public --source=. --remote=origin --push
+gh repo create dsh-channel-balance --public --source=. --remote=origin --push
 ```
 
 想先私下测试可把 `--public` 改成 `--private`。
@@ -58,14 +58,14 @@ gh repo create dsh-opencode-go-usage --public --source=. --remote=origin --push
 已经生成了：
 
 ```text
-dist/dsh-opencode-go-usage-0.3.0.tgz
+dist/dsh-channel-balance-0.4.0.tgz
 ```
 
 `dist/` 和 `*.tgz` 已被 `.gitignore` 排除，应该作为 GitHub Release 附件上传，而不是提交进源码：
 
 ```bash
-gh release create v0.3.0 dist/dsh-opencode-go-usage-0.3.0.tgz \
-  --title "v0.3.0" \
+gh release create v0.4.0 dist/dsh-channel-balance-0.4.0.tgz \
+  --title "v0.4.0" \
   --notes-file CHANGELOG.md
 ```
 
@@ -76,10 +76,10 @@ gh release create v0.3.0 dist/dsh-opencode-go-usage-0.3.0.tgz \
 在干净的 DSH profile 中，打开 **插件 → 添加插件**，输入：
 
 ```text
-https://github.com/Mrio233/dsh-opencode-go-usage
+https://github.com/Mrio233/dsh-channel-balance
 ```
 
-安装并启用后重启/刷新，然后从 OpenCode Go 模型切到其他供应商再切回，确认徽标会隐藏和恢复。
+安装并启用后重启/刷新，然后在 Go、DeepSeek 和自定义 Sub2API 渠道之间切换，确认徽标、模型选择器额度提示、查询路径记忆和默认 high 推理均正常。
 
 ## 6. 发布检查清单
 

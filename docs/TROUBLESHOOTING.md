@@ -2,85 +2,88 @@
 
 ## The badge does not appear
 
-Check these in order:
-
-1. **Is the current provider supported?**
-   The badge only appears for `opencode-go`, `deepseek-account`, and `deepseek-official`. Other providers intentionally hide it. Test provider switching in a new session if you do not want to change the current conversation.
-
-2. **Is the plugin enabled?**
-   Open **插件**, find `dsh-opencode-go-usage`, and confirm that its bundle is enabled.
-
-3. **Was DSH restarted after package installation?**
-   New Host routes and client module injections normally require a reload or restart.
-
-4. **Is the provider configured with the expected id?**
-   The provider key must be `opencode-go`.
-
-5. **Is the selected session using the default Go model?**
-   A blank session can show the default model before an explicit selection. The plugin reads the shared model directory, so it should still appear; if it does not, verify the DSH version supports `modelDirectories`.
+1. Confirm the current model provider is active in DSH's model registry.
+2. Confirm the plugin is installed and enabled as `dsh-channel-balance`.
+3. Restart DSH after adding or renaming the bundle; Host route changes are not guaranteed to hot-reload.
+4. Check that the provider is one of:
+   - `opencode-go`
+   - `deepseek-account`
+   - `deepseek-official`
+   - a custom provider with both `baseURL` and `apiKeyEnv` in DSH settings.
 
 ## `未配置`
 
-The Host could not resolve `OPENCODE_GO_API_KEY`.
+The Host could not find a queryable configuration.
 
-- For Go, add `OPENCODE_GO_API_KEY`; for DeepSeek API, add a valid `DEEPSEEK_API_KEY`.
-- Confirm the provider’s `apiKeyEnv` points to the same name.
-- `deepseek-account` first tries the signed-in DSH wallet; if that is unavailable it falls back to `DEEPSEEK_API_KEY`.
-- Fully restart DSH after changing credentials.
+- OpenCode Go: add `OPENCODE_GO_API_KEY`.
+- DeepSeek API: add a valid `DEEPSEEK_API_KEY`.
+- DeepSeek account: sign in to the DeepSeek account in DSH.
+- Custom channel: verify `baseURL` and `apiKeyEnv` in the provider profile and confirm the named credential exists.
 
 ## `读取失败`
 
-Hover the badge to see the detailed message.
+Hover the badge for the detailed message.
 
 | Detail | Fix |
 |---|---|
-| `network_error` | Check the Host network, DNS, proxy, or firewall to `opencode.ai` or `api.deepseek.com` |
-| `invalid_response` | The endpoint returned HTML/non-JSON; check proxy or provider status |
-| `upstream_error` | Check the upstream message and whether the API key is valid; an invalid DeepSeek key reports `Authentication Fails` |
-| `unexpected_response` | The upstream schema changed; update or report the plugin |
-| `credential_missing` | Add the credential |
+| `network_error` | Check Host DNS, proxy, firewall, and the provider host |
+| `invalid_response` | The gateway returned HTML/non-JSON; check proxy or gateway status |
+| `upstream_error` | Check authentication and the gateway's HTTP error |
+| `unexpected_response` | The gateway is not returning a recognized Sub2API shape |
+| `credential_missing` | Add the named credential |
+| `channel_unconfigured` | Add `baseURL` to the provider profile |
 
-`deepseek-account` falls back from the DSH account wallet to `DEEPSEEK_API_KEY`; unrelated providers are never mixed.
+For a custom channel, a 401/404 may be expected while the plugin probes candidates. If all candidates fail, the badge reports the last useful upstream error.
 
-## Badge remains after switching provider
+## Custom channel keeps re-probing
 
-This is a bug in the provider-gating path. Verify the installed build is at least `0.3.0`, reload/restart DSH, and check that the package is not installed twice (for example, an older manual copy plus a GitHub install). The correct behavior is:
+The plugin re-probes all candidates after a remembered path fails. Check:
 
-- Go model selected: visible
-- switch pending or completed to another provider: hidden
-- switch back to Go: visible after the selection settles
+- the gateway host is online;
+- the provider key is valid;
+- `GET {baseURL}/v1/usage` returns JSON with `mode: quota_limited` or `mode: unrestricted`;
+- the cache file is writable:
 
-## `Cannot find module` or client slot errors
-
-The client entry needs the DSH 0.3 client services declared in `dsh.client.inject`:
-
-```json
-[
-  "@deepseek-ai/dsh-client-ui-slots",
-  "@deepseek-ai/dsh-client-ui-session",
-  "@deepseek-ai/dsh-client-ui-model-selection"
-]
+```text
+%USERPROFILE%\.dsh\profiles\<profile>\.dsh-channel-balance\routes.json
 ```
 
-If a future DSH version renames a package or removes `modelDirectories`, the plugin needs an update. Check the DSH plugin manager’s client sync failure card for the exact module id.
+Deleting this file is safe; the next request re-detects the path.
 
-## Two badges / duplicate UI
+## Model-picker hints are missing
 
-Remove the older installation first. On Windows, inspect:
+Hints are asynchronous and only appear for queryable providers. Check:
+
+- `/api/dsh-channel-balance/summaries` returns 200;
+- the provider is in the model registry;
+- the summary cache has finished loading;
+- the provider profile has a valid `baseURL`/`apiKeyEnv`.
+
+The menu itself is never blocked by the summary request.
+
+## Reasoning effort still shows Default
+
+The automatic hook only applies when the newly selected model exposes a `high` effort. If the model supports only `low`/`medium`, or no reasoning metadata, the plugin leaves the provider default alone.
+
+A manual choice of default/low/max for the same model is intentional and is preserved until the next model switch.
+
+## Two badges or duplicate UI
+
+Remove old installations. On Windows inspect:
 
 ```text
 %USERPROFILE%\.dsh\profiles\desktop\package.json
 %USERPROFILE%\.dsh\profiles\desktop\node_modules\
+%USERPROFILE%\.dsh\profiles\desktop\plugins\
 ```
 
-Only one `dsh-opencode-go-usage` dependency and one bundle entry should remain.
+Only one `dsh-channel-balance` dependency, bundle entry, client module id, and route registration should remain.
 
 ## Useful diagnostics
 
-- DSH plugin manager: install output and client sync status
-- DSH Host logs: route registration and upstream errors
-- Browser DevTools: network request to `/api/dsh-usage?provider=...`
-- `npm test`: client visibility and normalization unit tests
-- `npm run check`: syntax checks
-
-If the API route returns 404, the Host half is not enabled. If it returns 401/403, the browser is not authenticated to the same DSH instance. If it returns 200 with `ok: false`, the provider/credential/network detail is in `message`.
+- DSH plugin manager install and client-sync status
+- Badge popover error message
+- Browser DevTools: `/api/dsh-channel-balance/provider?provider=...`
+- Summary route: `/api/dsh-channel-balance/summaries`
+- Path cache: `.dsh-channel-balance/routes.json`
+- `npm test` and `npm run check`

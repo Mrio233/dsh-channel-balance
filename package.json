@@ -1,7 +1,7 @@
 {
-  "name": "dsh-opencode-go-usage",
-  "version": "0.3.0",
-  "description": "Provider-aware OpenCode Go quota and DeepSeek balance badge for the DeepSeek Harness composer, with relative reset countdowns and five-minute refresh.",
+  "name": "dsh-channel-balance",
+  "version": "0.4.0",
+  "description": "Unified DeepSeek Harness balance and usage badge for OpenCode Go, DeepSeek, and auto-detected Sub2API channels, with model-picker hints and preferred reasoning effort.",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -15,6 +15,7 @@
     "lib/client.js",
     "lib/usage.js",
     "lib/deepseek.js",
+    "lib/channels.js",
     "locale",
     "docs",
     "cordis.patch.yml",
@@ -23,7 +24,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "check": "node --check lib/index.js && node --check lib/usage.js && node --check lib/deepseek.js && node --check lib/client.js",
+    "check": "node --check lib/index.js && node --check lib/usage.js && node --check lib/deepseek.js && node --check lib/channels.js && node --check lib/client.js",
     "test": "node --test"
   },
   "keywords": [
@@ -36,7 +37,10 @@
     "usage",
     "deepseek",
     "balance",
-    "provider-usage"
+    "provider-usage",
+    "channel-balance",
+    "sub2api",
+    "reasoning-effort"
   ],
   "engines": {
     "node": ">=22.19"
@@ -59,12 +63,12 @@
     "@deepseek-ai/cordis": "~4.2.0"
   },
   "author": "Mrio233",
-  "homepage": "https://github.com/Mrio233/dsh-opencode-go-usage#readme",
+  "homepage": "https://github.com/Mrio233/dsh-channel-balance#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Mrio233/dsh-opencode-go-usage.git"
+    "url": "git+https://github.com/Mrio233/dsh-channel-balance.git"
   },
   "bugs": {
-    "url": "https://github.com/Mrio233/dsh-opencode-go-usage/issues"
+    "url": "https://github.com/Mrio233/dsh-channel-balance/issues"
   }
 }

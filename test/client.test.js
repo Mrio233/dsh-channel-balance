@@ -18,6 +18,7 @@ function createHarness({ currentProvider, pendingProvider, state, initialStates 
     },
     useEffect: () => {},
     useCallback: fn => fn,
+    useRef: initial => ({ current: initial }),
     useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
     createElement: (type, props, ...children) => ({ type, props, children: children.flat() }),
   }
@@ -35,7 +36,7 @@ function createHarness({ currentProvider, pendingProvider, state, initialStates 
     },
   }
   vm.runInNewContext(source, context)
-  let registration
+  const registrations = new Map()
   const directory = {
     subscribe: () => () => {},
     getSnapshot: () => ({
@@ -47,15 +48,21 @@ function createHarness({ currentProvider, pendingProvider, state, initialStates 
     inject: (_services, callback) => callback({
       slots: {
         inject: (_name, make) => make(),
-        register: (config, component) => { registration = { config, component } },
+        register: (config, component) => { registrations.set(config.name, { config, component }) },
       },
       modelDirectories: {
         directoryFor: () => ({ store: directory, load: async () => {} }),
       },
+      remote: {
+        session: {
+          selectModel: async () => ({ ok: true, value: undefined }),
+        },
+      },
     }),
   }
   exported.apply(ctx)
-  return { registration, exported, directory, Component: registration.component }
+  const registration = registrations.get('conversation.input.right')
+  return { registration, registrations, exported, directory, Component: registration.component }
 }
 
 const now = Date.parse('2026-12-13T00:00:00.000Z')
@@ -86,6 +93,37 @@ const balanceState = {
     balances: [
       { currency: 'CNY', total: 88.5, granted: 8.5, toppedUp: 80 },
     ],
+  },
+}
+
+const accountBalanceState = {
+  ...balanceState,
+  provider: 'deepseek-account',
+  data: {
+    ...balanceState.data,
+    provider: 'deepseek-account',
+    displayName: 'DeepSeek 账号',
+    source: 'account',
+  },
+}
+
+const customState = {
+  phase: 'ready',
+  provider: 'zijian',
+  data: {
+    ok: true,
+    provider: 'zijian',
+    kind: 'sub2api',
+    channel: 'sub2api',
+    brand: 'codex',
+    displayName: 'codex',
+    source: 'sub2api',
+    endpoint: 'https://zzjgpt.cc/v1/usage',
+    fetchedAt: '2026-12-13T00:00:00.000Z',
+    short: '5h 80%',
+    tone: 'good',
+    balances: [{ currency: 'USD', total: 40, limit: 50, used: 10 }],
+    windows: [{ key: '5h', label: '5h', percentRemaining: 80, resetsAt: '2026-12-13T05:30:00.000Z' }],
   },
 }
 
@@ -125,9 +163,10 @@ function render(h, projectionProvider, overrides = {}) {
 test('registers the expected host and client injection surface', () => {
   const h = createHarness({ currentProvider: 'opencode-go', state: quotaState })
   assert.equal(h.registration.config.name, 'conversation.input.right')
-  assert.equal(h.registration.config.id, 'opencode-go-usage')
-  assert.deepEqual([...h.exported.inject], ['slots', 'modelDirectories'])
+  assert.equal(h.registration.config.id, 'channel-balance')
+  assert.deepEqual([...h.exported.inject], ['slots', 'modelDirectories', 'remote', 'remote.session'])
   assert.equal(typeof h.exported.__test.formatRelativeReset, 'function')
+  assert.ok(h.registrations.get('conversation.input.model.label'))
 })
 
 test('renders a compact status-colored badge with remaining quota', () => {
@@ -159,7 +198,7 @@ test('hover renders the custom popover with relative reset countdowns', () => {
     initialStates: [quotaState, true, false, now],
   })
   const rendered = render(h, 'opencode-go')
-  const popover = findByClass(rendered, 'dsh-ocg-popover')
+  const popover = findByClass(rendered, 'dsh-cb-popover')
   assert.ok(popover, 'popover should render on hover')
   const text = textOf(popover)
   assert.match(text, /OpenCode Go/)
@@ -168,18 +207,31 @@ test('hover renders the custom popover with relative reset countdowns', () => {
   assert.match(text, /点击徽标刷新/)
 })
 
-test('renders nothing for another provider', () => {
-  const h = createHarness({ currentProvider: 'zijian', state: quotaState })
-  assert.equal(render(h, 'zijian'), null)
+test('renders a Sub2API custom channel badge', () => {
+  const h = createHarness({
+    currentProvider: 'zijian',
+    state: customState,
+    initialStates: [customState, false, false, now],
+  })
+  const rendered = render(h, 'zijian')
+  assert.equal(rendered.type, 'div')
+  assert.equal(rendered.props['data-provider-usage'], 'custom')
+  assert.equal(rendered.props['data-provider-id'], 'zijian')
+  assert.match(textOf(rendered), /codex/)
+  assert.match(textOf(rendered), /5h 80%/)
 })
 
-test('hides immediately while a switch away from Go is pending', () => {
+test('switches the badge view when a custom provider is pending', () => {
   const h = createHarness({
     currentProvider: 'opencode-go',
     pendingProvider: 'grok-pojia',
-    state: quotaState,
+    state: customState,
+    initialStates: [customState, false, false, now],
   })
-  assert.equal(render(h, 'opencode-go'), null)
+  const rendered = render(h, 'opencode-go')
+  assert.equal(rendered.type, 'div')
+  assert.equal(rendered.props['data-provider-usage'], 'custom')
+  assert.equal(rendered.props['data-provider-id'], 'grok-pojia')
 })
 
 test('recognizes prefixed Go provider ids and projection fallback', () => {
@@ -230,11 +282,11 @@ test('renders DeepSeek balance when the selected provider is deepseek-official',
 test('DeepSeek popover shows available, topped-up, and granted balances', () => {
   const h = createHarness({
     currentProvider: 'deepseek-account',
-    state: balanceState,
-    initialStates: [balanceState, true, false, now],
+    state: accountBalanceState,
+    initialStates: [accountBalanceState, true, false, now],
   })
   const rendered = render(h, 'deepseek-account')
-  const popover = findByClass(rendered, 'dsh-ocg-popover')
+  const popover = findByClass(rendered, 'dsh-cb-popover')
   assert.ok(popover, 'popover should render on hover')
   const text = textOf(popover)
   assert.match(text, /DeepSeek 账号 余额/)
@@ -252,7 +304,8 @@ test('recognizes both supported DeepSeek provider ids and ignores unrelated prov
   assert.equal(kind('deepseek-official'), 'deepseek-official')
   assert.equal(kind('deepseek-account'), 'deepseek-account')
   assert.equal(kind('pi-ai/opencode-go'), 'opencode-go')
-  assert.equal(kind('zijian'), undefined)
+  assert.equal(kind('zijian'), 'custom')
+  assert.equal(kind(''), undefined)
 })
 
 test('maps balance levels and formats money without leaking provider strings', () => {
@@ -263,4 +316,43 @@ test('maps balance levels and formats money without leaking provider strings', (
   assert.equal(h.exported.__test.toneForBalance(undefined, 'CNY'), 'muted')
   assert.equal(h.exported.__test.formatMoney(88.5, 'CNY').replace(/\s/g, ''), '¥88.50')
   assert.equal(h.exported.__test.overallTone(balanceState, 'deepseek-official'), 'good')
+})
+
+test('custom Sub2API popover shows balances, windows, path memory, and source', () => {
+  const h = createHarness({
+    currentProvider: 'zijian',
+    state: customState,
+    initialStates: [customState, true, false, now],
+  })
+  const rendered = render(h, 'zijian')
+  const popover = findByClass(rendered, 'dsh-cb-popover')
+  assert.ok(popover, 'popover should render on hover')
+  const text = textOf(popover)
+  assert.match(text, /codex/)
+  assert.match(text, /USD 可用余额/)
+  assert.match(text, /上限/)
+  assert.match(text, /已用/)
+  assert.match(text, /5 小时 30 分钟后重置/)
+  assert.match(text, /Sub2API/)
+  assert.match(text, /查询路径已记忆/)
+  assert.match(text, /点击徽标刷新/)
+})
+
+test('recognizes custom providers and maps generic window labels', () => {
+  const h = createHarness({ currentProvider: 'zijian', state: customState })
+  const kind = h.exported.__test.providerUsageKind
+  assert.equal(kind('zijian'), 'custom')
+  assert.equal(h.exported.__test.requestProviderId('pi-ai/opencode-go'), 'opencode-go')
+  assert.equal(h.exported.__test.windowLabel('day'), '日')
+  assert.equal(h.exported.__test.windowLabel('week'), '周')
+  assert.equal(h.exported.__test.windowLabel('month'), '月')
+})
+
+
+test('prefers high reasoning only for models that expose it', () => {
+  const h = createHarness({ currentProvider: 'opencode-go', state: quotaState })
+  const preferred = h.exported.__test.preferredReasoningEffort
+  assert.equal(preferred({ reasoning: { efforts: [{ id: 'high' }, { id: 'max' }] } }), 'high')
+  assert.equal(preferred({ reasoning: { efforts: [{ id: 'low' }, { id: 'medium' }] } }), undefined)
+  assert.equal(preferred({}), undefined)
 })

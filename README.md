@@ -1,220 +1,185 @@
-# dsh-opencode-go-usage
+# dsh-channel-balance
 
-Provider-aware usage badge for the **DeepSeek Harness (DSH)** composer.
+A unified multi-channel balance and quota plugin for **DeepSeek Harness (DSH)**.
 
-The badge follows the current session's selected provider:
+It adds a provider-aware balance/usage badge to the composer, compact balance hints to every row in the model picker, and automatic Sub2API channel detection for your custom providers.
 
-| Provider | Badge |
-|---|---|
-| `opencode-go` | Remaining `5h`, weekly, and monthly quota, with reset countdowns |
-| `deepseek-official` or `deepseek-account` | Official DeepSeek wallet balance; no periodic reset |
-| Any other provider | Hidden |
+## What it does
 
-Switching to another provider hides the badge immediately; switching back restores the matching view.
+- **OpenCode Go**: shows remaining `5h`, weekly, and monthly quota with reset countdowns.
+- **DeepSeek**: shows official wallet balance for the signed-in DSH account or `DEEPSEEK_API_KEY`; wallet totals, recharge, and bonus are shown without inventing periodic limits.
+- **Custom Sub2API channels**: detects providers configured in DSH with `baseURL` + `apiKeyEnv`, queries their Sub2API usage endpoint, and shows either wallet balance or quota/subscription windows under the provider's `displayName`.
+- **Model-picker hints**: each model row shows a compact summary such as `本月 75%`, `¥8.75`, `$74.64`, or `$3.43` once summaries load.
+- **Automatic path memory**: after a custom gateway answers successfully, that endpoint is remembered per provider. Later requests try only the remembered path; only a failure triggers a full re-probe of all candidate paths.
+- **Preferred reasoning effort**: after switching to a different model, if that model supports `high`, DSH's reasoning effort is set to `high` instead of staying at `default`. A later manual effort choice for the same model is preserved.
+- **Quiet native UI**: transparent composer trigger, status dot, themed popover, thin rules, and no gradients or promotional cards.
+
+## Supported channels
+
+| Provider in DSH | What is queried | What is shown |
+|---|---|---|
+| `opencode-go` | `https://opencode.ai/zen/go/v1/usage` with `OPENCODE_GO_API_KEY` | Remaining `5h`, week, and month quota + reset countdowns |
+| `deepseek-account` | Signed-in DSH DeepSeek account wallet; API-key balance as fallback | Total, recharge, and bonus balance per currency; no periodic reset |
+| `deepseek-official` | `https://api.deepseek.com/user/balance` with `DEEPSEEK_API_KEY` | Same wallet balance view |
+| Any custom provider with `baseURL` and `apiKeyEnv` | Auto-detected Sub2API usage endpoint | Wallet balance or quota/subscription windows, display name, source path |
+
+Unsupported or unconfigured providers show `未配置` / `读取失败` rather than stale data from the previous provider.
 
 | Go compact badge | Go hover details | DeepSeek balance |
 |---|---|---|
 | ![Compact badge](docs/assets/badge-compact.png) | ![Hover popover](docs/assets/badge-popover.png) | ![DeepSeek balance](docs/assets/deepseek-balance.png) |
 
-## Features
+## Custom Sub2API channels
 
-- **Provider-aware visibility**: uses DSH's model-selection directory, including pending provider switches.
-- **OpenCode Go quota**: shows remaining `5h`, `week`, and `month` values; the upstream used percentage is converted with `100 - used`.
-- **DeepSeek balance**: `deepseek-account` reads the signed-in DSH account wallet first; `deepseek-official` reads the official balance endpoint with `DEEPSEEK_API_KEY`.
-- **DeepSeek wallet details**: total, recharge, and bonus balances for every returned currency.
-- **No fake DeepSeek limits**: the DeepSeek view explicitly says it is balance-based and has no periodic reset.
-- **Quiet native UI**: transparent text button, one 6px status dot, themed popover, thin rules, and no gradients or promotional cards.
-- **Five-minute refresh**: idle snapshots refresh every five minutes; clicking the badge refreshes immediately. Successful Host responses are cached for 20 seconds.
-- **Credentials stay in the Host**: `OPENCODE_GO_API_KEY` and `DEEPSEEK_API_KEY` are resolved by DSH's credential service and never sent to the browser.
-- **Authenticated same-origin route**: the client never calls an upstream provider directly.
-- **No telemetry**: no analytics, tracking, or session content collection.
+Just configure the provider in DSH as usual. The plugin reads the provider profile from DSH settings; no duplicate plugin configuration is needed:
+
+```yaml
+zijian:
+  apiKeyEnv: ZIJIAN_API_KEY
+  api: openai-responses
+  baseURL: https://zzjgpt.cc
+  displayName: codex
+
+grok-pojia:
+  displayName: grok-破甲
+  apiKeyEnv: GROK_POJIA_API_KEY
+  api: openai-responses
+  baseURL: https://api.aivkey.com/v1
+```
+
+Probe order:
+
+```text
+Base URL contains /v1:
+  /v1/usage
+  /v1/sub2api/billing
+
+Base URL has no /v1:
+  /v1/usage
+  /usage
+  /api/v1/usage
+  /v1/sub2api/billing
+  /sub2api/billing
+```
+
+A candidate wins only when the response is recognized as a Sub2API usage payload (`quota_limited`, `unrestricted` wallet `balance`/`remaining`, or `unrestricted` subscription day/week/month quotas).
+
+The successful `provider -> endpoint` mapping is stored in:
+
+```text
+%USERPROFILE%\.dsh\profiles\<profile>\.dsh-channel-balance\routes.json
+```
+
+Only endpoint URLs are stored; no API keys or response bodies. The first cold request to a gateway can take longer than a warm one, so candidate and summary timeouts allow up to 15 s / 20 s respectively. Once a path is remembered, it is tried first on every refresh. If that request fails, the remembered route is removed and all candidates are probed again.
+
+## Model-picker hints and preferred `high` effort
+
+The client registers the `conversation.input.model.label` slot. When the model menu opens, it requests:
+
+```text
+GET /api/dsh-channel-balance/summaries
+```
+
+Each model row is decorated with a compact hint from its provider's current snapshot:
+
+- Go: lowest remaining window, e.g. `本月 75%`
+- DeepSeek: balance, e.g. `¥8.75`
+- Sub2API wallet: e.g. `$74.64` / `$3.43`
+- Sub2API quota: remaining window
+- Missing/unavailable: `未配置` / `读取失败`
+
+Hints are asynchronous and never block the menu. The client deduplicates in-flight requests and caches summaries for five minutes.
+
+When a model switch is initiated through the model picker, the plugin waits for the selection to settle. If the newly selected model exposes a `high` reasoning effort and the current effort is not already `high`, it calls the normal DSH `selectModel` path with `reasoningEffort: 'high'`. It does not override a later manual effort choice for the same model and leaves models without `high` at their provider default.
 
 ## How it works
 
 ```text
-DSH model selector
-       │ current provider
-       ▼
-conversation.input.right
-       │
-       ├── opencode-go ──────► GET /api/dsh-usage?provider=opencode-go
-       │                         └─ DSH credentials: OPENCODE_GO_API_KEY
-       │                            └─ https://opencode.ai/zen/go/v1/usage
-       │
-       └── deepseek-* ───────► GET /api/dsh-usage?provider=deepseek-account|deepseek-official
-                                 ├─ deepseek-account: DSH account wallet, API-key fallback
-                                 └─ deepseek-official: DEEPSEEK_API_KEY
-                                    └─ https://api.deepseek.com/user/balance
+DSH model selector / composer
+        │ active provider + model
+        ▼
+client: conversation.input.right badge + conversation.input.model.label hint
+        │ same-origin authenticated requests
+        ▼
+Host routes
+  GET /api/dsh-channel-balance/provider?provider=<id>[&refresh=1]
+  GET /api/dsh-channel-balance/summaries
+        │
+        ├── opencode-go ──────► OPENCODE_GO_API_KEY → OpenCode usage API
+        ├── deepseek-account → DSH account wallet → API-key fallback
+        ├── deepseek-official → DEEPSEEK_API_KEY → DeepSeek balance API
+        └── custom ──────────► DSH settings baseURL/apiKeyEnv
+                                 ├── remembered endpoint (if any)
+                                 └── Sub2API candidates on first use or failure
 ```
 
-### OpenCode Go snapshot
+### Refresh and cache
 
-```json
-{
-  "ok": true,
-  "provider": "opencode-go",
-  "kind": "windows",
-  "displayName": "OpenCode Go",
-  "fetchedAt": "2026-12-13T00:00:00.000Z",
-  "windows": [
-    {
-      "key": "5h",
-      "label": "5小时",
-      "percentUsed": 5,
-      "percentRemaining": 95,
-      "resetsAt": "2026-12-13T03:18:24.000Z"
-    }
-  ]
-}
-```
+- Composer auto-refresh: five minutes; clicking the badge refreshes immediately.
+- Model-picker summaries: five minutes, shared across rows.
+- Host success cache: five minutes per provider.
+- Manual refresh (`refresh=1`): bypasses the Host success cache but still uses the remembered endpoint first.
+- Errors are never cached, so a failed channel can recover on the next refresh.
+- Static host-only credentials: keys are resolved by DSH's credential service and never sent to the browser.
 
-### DeepSeek balance snapshot
+## Install
 
-```json
-{
-  "ok": true,
-  "provider": "deepseek-account",
-  "kind": "balance",
-  "displayName": "DeepSeek 账号",
-  "source": "account",
-  "fetchedAt": "2026-12-13T00:00:00.000Z",
-  "isAvailable": true,
-  "balances": [
-    { "currency": "CNY", "total": 88.5, "granted": 8.5, "toppedUp": 80 }
-  ]
-}
-```
+### From GitHub (recommended)
 
-## Requirements
+1. Open DSH → **插件 (Plugins)** → **添加插件 (Add plugin)**.
+2. Enter `https://github.com/Mrio233/dsh-channel-balance`.
+3. Enable `dsh-channel-balance` in the plugin page.
 
-- DeepSeek Harness `0.3.0-rc.1` or a compatible build that still provides the `modelDirectories` and `slots` client services.
-- For OpenCode Go: a configured `opencode-go` provider and an `OPENCODE_GO_API_KEY` credential.
-- For DeepSeek API: a configured DeepSeek API provider and a valid `DEEPSEEK_API_KEY` credential.
-- For DeepSeek Account: the DSH DeepSeek account must be signed in. If its account wallet is unavailable, the plugin falls back to `DEEPSEEK_API_KEY`.
-- Network access from the DSH Host to the respective provider endpoint.
-- Node.js `>=22.19` for development or CLI packaging.
-
-## Installation
-
-### DSH Plugin Manager (recommended)
-
-1. Open **插件** → **添加插件**.
-2. Enter `https://github.com/Mrio233/dsh-opencode-go-usage`.
-3. Install and choose **立即启用**.
-4. Restart DSH if the Plugin Manager asks for it.
-
-### CLI
+CLI equivalent:
 
 ```powershell
-dsh plugin --profile desktop add "github:Mrio233/dsh-opencode-go-usage"
+dsh plugin --profile desktop add "github:Mrio233/dsh-channel-balance"
 ```
 
-The CLI forwards `add` to pnpm. Enable `dsh-opencode-go-usage` in the plugin page, or add it to `dsh.profile.bundles` in `%USERPROFILE%\.dsh\profiles\desktop\package.json`.
+Then enable the plugin and restart DSH if the Host route was not already loaded. Requires DeepSeek Harness `0.3.0-rc.1` or compatible and Node.js 22.19+.
 
-## Configuration
+### From a release tarball
 
-### OpenCode Go
-
-```yaml
-- id: llm-pi-ai
-  config:
-    providers:
-      opencode-go:
-        baseURL: https://opencode.ai/zen/go/v1
-        apiKeyEnv: OPENCODE_GO_API_KEY
-        models:
-          - id: deepseek-v4.1-flash
-            name: DeepSeek V4.1 Flash
-            contextWindow: 1000000
-            maxTokens: 384000
-            input:
-              - text
-              - image
+```powershell
+dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.4.0.tgz"
 ```
-
-Add `OPENCODE_GO_API_KEY` through DSH's credential UI.
-
-### DeepSeek
-
-The built-in DeepSeek providers use these IDs:
-
-- `deepseek-account` — DSH account wallet, with API-key fallback.
-- `deepseek-official` — official API-key route.
-
-For the API-key route, add a valid `DEEPSEEK_API_KEY` through DSH's model/credential settings. The Host calls:
-
-```text
-GET https://api.deepseek.com/user/balance
-Authorization: Bearer <DEEPSEEK_API_KEY>
-```
-
-Do not commit `.credentials.yaml`, `.env`, or any key.
-
-## Badge behavior
-
-| State | Result |
-|---|---|
-| Current provider is `opencode-go` | Compact `5h / 周 / 月` remaining quota |
-| Current provider is `deepseek-account` | DeepSeek wallet balance, with `余额制，无周期重置` |
-| Current provider is `deepseek-official` | Official API-key balance |
-| Another provider is selected | Badge is not rendered |
-| A provider switch is pending | Old view hides immediately |
-| Missing credential | `未配置` |
-| Network, authentication, or upstream failure | `读取失败`; details in the hover popover |
-| Badge clicked | Immediately requests a fresh snapshot |
-| Idle | Refreshes every 5 minutes |
-
-The popover shows the exact source and update time. DeepSeek balances are shown per currency with recharge and bonus sub-lines; they have no reset countdown.
 
 ## HTTP routes
 
-Current route:
+All routes are same-origin and registered with `auth: 'required'`:
 
 ```text
-GET /api/dsh-usage?provider=opencode-go
-GET /api/dsh-usage?provider=deepseek-account
-GET /api/dsh-usage?provider=deepseek-official
+GET /api/dsh-channel-balance/provider?provider=<id>
+GET /api/dsh-channel-balance/provider?provider=<id>&refresh=1
+GET /api/dsh-channel-balance/summaries
 ```
 
-Legacy route kept for older clients:
+Compatibility aliases from earlier releases:
 
 ```text
-GET /api/dsh-opencode-go-usage
+GET /api/dsh-usage?provider=<id>
+GET /api/dsh-opencode-go-usage?provider=<id>
+GET /api/dsh-channel-balance
 ```
-
-All routes are exact, same-origin, and use DSH `auth: 'required'`.
-
-## Security and privacy
-
-- Provider keys stay in the DSH Host process and are never serialized into client payloads, DOM, or logs.
-- The browser only receives normalized quota/balance numbers and timestamps.
-- DeepSeek account balance is read through DSH's signed-in account service; no account token is exposed to this plugin's client.
-- No credentials, prompts, files, or session content are sent to analytics.
-- Report security issues privately; see [SECURITY.md](SECURITY.md).
 
 ## Documentation
 
-- [Installation](docs/INSTALL.md)
-- [Configuration and API](docs/CONFIGURATION.md)
+- [Configuration](docs/CONFIGURATION.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Detailed behavior](docs/DETAIL.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
-- [Development and testing](docs/DEVELOPMENT.md)
-- [Publishing to GitHub](docs/PUBLISHING.md)
-- [中文说明](README.zh-CN.md)
+- [Development](docs/DEVELOPMENT.md)
+- [Security](SECURITY.md)
 
 ## Development
 
 ```powershell
-npm test
 npm run check
-npm pack --pack-destination dist
+npm test
+npm pack --dry-run
 ```
 
-The test suite covers provider recognition, provider-switch hiding, Go quota normalization, DeepSeek API balance parsing, DeepSeek account wallet normalization, visual tone mapping, and relative countdowns.
-
-## Compatibility
-
-Tested with DSH `0.3.0-rc.1` and the `@deepseek-ai/dsh-client-ui-model-selection` `0.3.0-rc.1` contract. If a future DSH release changes the model directory, account-service, or slot contracts, update the client/Host adapters and test provider switching again.
+The test suite covers 31 cases across OpenCode Go parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription parsing, candidate endpoint generation, provider switching, model-label slot registration, and preferred `high` effort selection.
 
 ## License
 

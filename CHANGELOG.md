@@ -1,11 +1,24 @@
 # Changelog
 
+## 0.4.0
+
+- Rename the plugin and package to `dsh-channel-balance`.
+- Make the composer badge follow any active provider and support OpenCode Go, DeepSeek, and generic Sub2API channels.
+- Auto-detect custom Sub2API channels from DSH provider profiles (`baseURL` + `apiKeyEnv`).
+- Persist the first successful endpoint per provider and re-probe every candidate only after a failure.
+- Normalize Sub2API wallet, quota-limited, rate-limit, and subscription responses.
+- Add compact balance/usage hints to every model-picker row through `conversation.input.model.label`.
+- Apply preferred `high` reasoning only after an actual model selection when the model exposes `high`, preserving later manual choices.
+- Allow cold-start Sub2API probes up to 15 seconds and model-picker summary loading up to 20 seconds.
+- Cache successful Host results for five minutes and bypass cache on manual refresh.
+- Rewrite the bilingual README and architecture/configuration/troubleshooting docs.
+
 ## 0.3.0
 
 - Add provider-aware DeepSeek support for `deepseek-official` and `deepseek-account`.
 - Show official DeepSeek wallet balances instead of fake weekly/monthly limits.
 - Read the signed-in DSH DeepSeek account wallet first for `deepseek-account`; fall back to `DEEPSEEK_API_KEY`.
-- Add deepseek balance parsing, account wallet normalization, and balance-tone tests.
+- Add DeepSeek balance parsing, account wallet normalization, and balance-tone tests.
 - Add the authenticated `/api/dsh-usage` route while keeping `/api/dsh-opencode-go-usage` for older clients.
 - Update the READMEs, configuration docs, and release package for the new provider mode.
 

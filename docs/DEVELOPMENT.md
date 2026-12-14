@@ -3,19 +3,20 @@
 ## Requirements
 
 - Node.js 22.19 or newer
-- DeepSeek Harness 0.3.0-rc.1 for integration testing
-- No build tooling or runtime npm dependencies
+- DeepSeek Harness `0.3.0-rc.1` or a compatible build
+- No build step and no runtime npm dependency beyond DSH's bundled React/Cordis
 
 ## File map
 
 | File | Purpose |
 |---|---|
-| `lib/index.js` | DSH Host plugin: authenticated usage route |
-| `lib/usage.js` | Pure OpenCode Go quota normalization helpers |
-| `lib/deepseek.js` | Pure DeepSeek balance and wallet normalization helpers |
-| `lib/client.js` | DSH client module: slot, provider detection, badge |
-| `cordis.patch.yml` | Inserts the host plugin into the DSH bundle |
-| `package.json` | DSH bundle/client manifests and test scripts |
+| `lib/index.js` | Host: provider discovery, credentials, routes, caches, endpoint memory |
+| `lib/usage.js` | Pure OpenCode Go quota normalization |
+| `lib/deepseek.js` | Pure DeepSeek API/account balance normalization |
+| `lib/channels.js` | Pure Sub2API candidates, response parsing, summaries |
+| `lib/client.js` | Client: composer badge, model-picker hint, preferred effort |
+| `cordis.patch.yml` | Adds the Host bundle |
+| `package.json` | DSH bundle/client manifests and scripts |
 | `test/*.test.js` | Node built-in tests |
 
 ## Checks
@@ -26,50 +27,37 @@ npm test
 npm pack --dry-run
 ```
 
-`npm run check` runs `node --check` on the four JavaScript entry points. `npm test` uses Node's built-in test runner and does not require `npm install`.
+The test suite currently covers 31 cases: provider switching, Go quota parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription responses, candidate URLs, model-label slot registration, and preferred `high` effort selection.
 
-## Manual integration test
+## Integration test
 
-The important behavior is provider switching, not just rendering.
+Use a separate conversation or test profile for model switching.
 
-1. Install the plugin into an isolated DSH profile.
-2. Start a DSH web instance.
-3. Open a new session.
-4. Confirm the default Go model shows the badge.
-5. Open the model selector, choose a model from another provider such as `gpt-6-astra`.
-6. Confirm the badge is absent while the selection is pending and after it settles.
-7. Switch back to the Go model and confirm the badge returns.
-8. Open a new session, choose a `deepseek-account` model, and confirm the badge shows wallet or API-key balance without inventing weekly/monthly limits.
-9. Choose a `deepseek-official` model and confirm an invalid key shows `读取失败` with the upstream detail in the popover.
+1. Open a new session.
+2. Confirm the Go model shows the composer badge.
+3. Open the model selector and confirm compact hints appear on model rows once summaries load.
+4. Choose a `deepseek-account` model and confirm the wallet badge plus `无周期性重置`.
+5. Choose a custom Sub2API provider; confirm the badge identifies the display name and the popover shows balance/windows and a remembered query path.
+6. Switch back to Go; the old custom values must not remain.
+7. On a model exposing `high`, verify the effort switches to high once; manually choosing another effort must stick.
 
-The repository's `test/client.test.js` covers the snapshot and pending-provider branches. The manual test catches DSH contract changes that unit tests cannot detect.
+The first custom query may probe several candidate paths. Subsequent queries should hit only the remembered path until it fails.
 
-## Local DSH test setup
+## Local DSH profile
 
-Use a separate `DSH_HOME` so the real profile is untouched:
+Use a separate `DSH_HOME` when possible:
 
 ```powershell
-$env:DSH_HOME = 'C:\temp\dsh-plugin-test'
-# Create a test profile under $env:DSH_HOME\profiles\test and link this package.
-# Copy only the provider/client patch and a test credential reference.
+$env:DSH_HOME = 'C:\temp\dsh-channel-balance-test'
 dsh --profile test --port 30129 --no-open
 ```
 
-Do not copy production credentials or sessions into a repository or screenshot. Use a test key or a temporary credential file outside the repository.
+Do not copy production credentials or sessions into the repository.
 
 ## Release checklist
 
 1. Update `package.json` version.
 2. Update `CHANGELOG.md`.
 3. Run `npm run check`, `npm test`, and `npm pack --dry-run`.
-4. Run the manual provider-switch integration test.
-5. Commit and tag the version.
-6. Attach the tarball from `npm pack` to the GitHub release if desired.
-
-## Style
-
-- Plain ESM, two-space indentation, single quotes.
-- Keep the Host and client halves independent.
-- Do not log credentials, bearer headers, or full upstream bodies.
-- Keep the API payload free of provider credentials.
-- Add or update tests when changing the provider detection or payload shape.
+4. Test provider switching and Sub2API path memory.
+5. Commit, tag, and attach the tarball to the GitHub release.

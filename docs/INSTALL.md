@@ -4,20 +4,22 @@ This guide covers the recommended DSH Plugin Manager flow, the CLI flow, a fully
 
 ## Prerequisites
 
-1. DeepSeek Harness `0.3.0-rc.1` or a version that still provides the `modelDirectories` client service.
-2. An `opencode-go` provider in `llm-pi-ai`.
-3. `OPENCODE_GO_API_KEY` saved in DSH's credential store.
-4. The DSH Host can reach `https://opencode.ai/zen/go/v1/usage`.
+1. DeepSeek Harness `0.3.0-rc.1` or a version that still provides the `modelDirectories` and model-selector slot services.
+2. At least one supported channel:
+   - an `opencode-go` provider and `OPENCODE_GO_API_KEY`;
+   - a signed-in DeepSeek account or a valid `DEEPSEEK_API_KEY`;
+   - or a custom Sub2API-compatible provider with `baseURL` and `apiKeyEnv`.
+3. Network access from the DSH Host to the selected provider endpoint or `api.deepseek.com`.
 
 ## Method A: DSH Plugin Manager (recommended)
 
 1. Open **插件** in the DSH sidebar.
 2. Choose **添加插件**.
 3. Enter one of:
-   - GitHub URL: `https://github.com/Mrio233/dsh-opencode-go-usage`
-   - Local checkout: `C:\work\dsh-opencode-go-usage`
-   - Tarball: `C:\work\dsh-opencode-go-usage-0.3.0.tgz`
-4. Wait for the package inspection to show `dsh-opencode-go-usage`.
+   - GitHub URL: `https://github.com/Mrio233/dsh-channel-balance`
+   - Local checkout: `C:\work\dsh-channel-balance`
+   - Tarball: `C:\work\dsh-channel-balance-0.4.0.tgz`
+4. Wait for the package inspection to show `dsh-channel-balance`.
 5. Install the package.
 6. Select **立即启用** / **Enable now** when offered.
 7. Restart DSH if the plugin manager reports that a restart is required. A manual reload may be enough when HMR is active, but a full restart is the reliable option for a newly added client bundle.
@@ -35,18 +37,18 @@ From a terminal:
 
 ```bash
 # GitHub
-dsh plugin --profile desktop add "github:Mrio233/dsh-opencode-go-usage"
+dsh plugin --profile desktop add "github:Mrio233/dsh-channel-balance"
 
 # Local directory
-dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage"
+dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance"
 
 # Tarball
-dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage-0.3.0.tgz"
+dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.4.0.tgz"
 ```
 
 `dsh plugin` forwards `add` to pnpm. It installs the dependency but does **not** enable a bundle by itself. Then do one of the following:
 
-- Open **插件** and enable `dsh-opencode-go-usage`, or
+- Open **插件** and enable `dsh-channel-balance`, or
 - Append the bundle to the profile manifest.
 
 The profile manifest is:
@@ -60,7 +62,7 @@ It should contain the package in both places:
 ```json
 {
   "dependencies": {
-    "dsh-opencode-go-usage": "file:C:\\work\\dsh-opencode-go-usage"
+    "dsh-channel-balance": "file:C:\\work\\dsh-channel-balance"
   },
   "dsh": {
     "profile": {
@@ -68,7 +70,7 @@ It should contain the package in both places:
         "@deepseek-ai/dsh-base",
         "@deepseek-ai/dsh-web-app",
         "@deepseek-ai/dsh-desktop-host",
-        "dsh-opencode-go-usage"
+        "dsh-channel-balance"
       ]
     }
   }
@@ -84,7 +86,7 @@ Use this only when the plugin manager cannot install the package.
 1. Copy the repository directory to:
 
    ```text
-   %USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-opencode-go-usage
+   %USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-channel-balance
    ```
 
 2. Edit `%USERPROFILE%\.dsh\profiles\desktop\package.json`:
@@ -92,17 +94,17 @@ Use this only when the plugin manager cannot install the package.
    ```json
    {
      "dependencies": {
-       "dsh-opencode-go-usage": "link:./plugins/dsh-opencode-go-usage"
+       "dsh-channel-balance": "link:./plugins/dsh-channel-balance"
      }
    }
    ```
 
-3. Add `dsh-opencode-go-usage` to `dsh.profile.bundles` at the end.
+3. Add `dsh-channel-balance` to `dsh.profile.bundles` at the end.
 4. Create the package link:
 
    ```bat
    mkdir "%USERPROFILE%\.dsh\profiles\desktop\node_modules"
-   cmd /c mklink /J "%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-opencode-go-usage" "%USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-opencode-go-usage"
+   cmd /c mklink /J "%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-channel-balance" "%USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-channel-balance"
    ```
 
 5. Fully exit and reopen DSH.
@@ -114,16 +116,14 @@ Do not copy `.credentials.yaml` or production session files into the plugin repo
 After restart:
 
 1. Open a new session.
-2. Select **DeepSeek V4.1 Flash** from the model selector. Its provider should be `opencode-go`.
-3. The composer should show:
+2. Select an OpenCode Go model. The composer should show `Go · 5h X% · 周 Y% · 月 Z%`.
+3. Hover the badge and verify progress rows, reset countdowns, update time, and manual refresh.
+4. Open the model picker and confirm compact hints appear on model rows after summaries load.
+5. Switch to a DeepSeek account/API model and confirm the balance view and `无周期性重置`.
+6. Switch to a custom Sub2API model (`codex`, `grok-破甲`, etc.) and confirm the badge switches without stale values; the first successful query stores its path for later requests.
+7. If the model exposes `high`, confirm the effort switches to high after the model switch.
 
-   `Go · 5h X% · 周 Y% · 月 Z%`
-
-4. Hover the badge and verify the color-coded popover shows remaining progress, exact reset time, and a relative countdown.
-5. Switch to another provider such as `gpt-6-astra` or `Grok 4.6`.
-6. The badge must disappear. Switch back to the Go model; it must reappear.
-
-If your model menu shows no Go model, check the provider configuration in [CONFIGURATION.md](CONFIGURATION.md).
+If a channel is disabled or missing, check the provider profile and credentials in [CONFIGURATION.md](CONFIGURATION.md).
 
 ## Upgrade
 
@@ -151,18 +151,18 @@ The plugin has no build output; the release files are already in `lib/`.
 
 ### Manual installation
 
-1. Remove `dsh-opencode-go-usage` from `dsh.profile.bundles`.
+1. Remove `dsh-channel-balance` from `dsh.profile.bundles`.
 2. Remove its dependency from `dependencies`.
 3. Remove the directory:
 
    ```text
-   %USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-opencode-go-usage
+   %USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-channel-balance
    ```
 
 4. Remove the junction if it exists:
 
    ```bat
-   cmd /c rmdir "%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-opencode-go-usage"
+   cmd /c rmdir "%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-channel-balance"
    ```
 
 5. Restart DSH.
@@ -175,4 +175,4 @@ Create a release tarball from a clean checkout:
 npm pack
 ```
 
-This produces `dsh-opencode-go-usage-0.3.0.tgz`. Attach it to a GitHub release or install it through the plugin manager using its absolute path. Users still need the DSH Host to access the OpenCode usage API or DeepSeek balance API at runtime; the plugin does not bundle an offline copy of the provider service.
+This produces `dsh-channel-balance-0.4.0.tgz`. Attach it to a GitHub release or install it through the plugin manager using its absolute path. Users still need the DSH Host to access the OpenCode, DeepSeek, or Sub2API usage API at runtime; the plugin does not bundle an offline copy of the provider service.

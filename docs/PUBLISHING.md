@@ -14,7 +14,7 @@ Replace `Mrio233` in these files with your GitHub account name:
 PowerShell example:
 
 ```powershell
-$repo = 'C:\work\dsh-opencode-go-usage'
+$repo = 'C:\work\dsh-channel-balance'
 $user = 'Mrio233'
 Get-ChildItem $repo -Recurse -File -Include *.md |
   ForEach-Object {
@@ -30,25 +30,25 @@ The checkout has already been initialized with branch `main` and the files are s
 ```bash
 git config user.name "Your Name"
 git config user.email "you@example.com"
-git commit -m "Initial release v0.3.0"
+git commit -m "Initial release v0.4.0"
 ```
 
 ## 3. Create the GitHub repository
 
-Create an empty repository named `dsh-opencode-go-usage` on GitHub. Do not initialize it with a README or license.
+Create an empty repository named `dsh-channel-balance` on GitHub. Do not initialize it with a README or license.
 
 Then push:
 
 ```bash
 git branch -M main
-git remote add origin https://github.com/Mrio233/dsh-opencode-go-usage.git
+git remote add origin https://github.com/Mrio233/dsh-channel-balance.git
 git push -u origin main
 ```
 
 With GitHub CLI:
 
 ```bash
-gh repo create dsh-opencode-go-usage --public --source=. --remote=origin --push
+gh repo create dsh-channel-balance --public --source=. --remote=origin --push
 ```
 
 Use `--private` if you do not want to publish yet.
@@ -58,14 +58,14 @@ Use `--private` if you do not want to publish yet.
 A pack tarball was generated at:
 
 ```text
-dist/dsh-opencode-go-usage-0.3.0.tgz
+dist/dsh-channel-balance-0.4.0.tgz
 ```
 
 It is intentionally ignored by Git; attach it to a GitHub Release instead of committing it:
 
 ```bash
-gh release create v0.3.0 dist/dsh-opencode-go-usage-0.3.0.tgz \
-  --title "v0.3.0" \
+gh release create v0.4.0 dist/dsh-channel-balance-0.4.0.tgz \
+  --title "v0.4.0" \
   --notes-file CHANGELOG.md
 ```
 
@@ -76,10 +76,10 @@ Alternatively, open **Releases → Draft a new release** on GitHub and upload th
 On a test DSH profile, use **插件 → 添加插件** with:
 
 ```text
-https://github.com/Mrio233/dsh-opencode-go-usage
+https://github.com/Mrio233/dsh-channel-balance
 ```
 
-Install, enable, restart/reload, and switch from an OpenCode Go model to another provider and back. The badge must hide and reappear accordingly.
+Install, enable, restart/reload, then switch between Go, DeepSeek, and a custom Sub2API channel. Verify the badge, model-picker hints, endpoint path memory, and preferred high effort.
 
 ## 6. Release checklist
 

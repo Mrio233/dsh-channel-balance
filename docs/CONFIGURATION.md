@@ -1,56 +1,91 @@
-# Configuration
+# Configuration and channel detection
 
-## Supported providers
+## What the plugin does
 
-The badge follows the provider id from DSH's per-session model directory:
+`dsh-channel-balance` is a unified balance/usage extension for DSH. It follows the active model provider and exposes a compact Host-normalized snapshot for:
 
-| Provider id | Data source |
-|---|---|
-| `opencode-go` (also `*/opencode-go`) | OpenCode Go rolling quota API |
-| `deepseek-account` | Signed-in DSH DeepSeek account wallet, with `DEEPSEEK_API_KEY` fallback |
-| `deepseek-official` | `https://api.deepseek.com/user/balance` with `DEEPSEEK_API_KEY` |
-| anything else | Badge hidden |
+- OpenCode Go rolling quota;
+- DeepSeek account wallet and DeepSeek API-key balance;
+- custom OpenAI-compatible providers that speak the Sub2API usage protocol.
+
+It also contributes a lightweight balance hint to model-picker rows and applies a preferred `high` reasoning effort after model switches when the model supports it.
+
+## Provider profile discovery
+
+The Host does not require a second copy of your custom channel configuration. It reads the live DSH model registry and settings:
+
+```js
+const providers = ctx.llm.listProviders()
+const configurable = ctx.llm.listConfigurableProviders()
+const namespaces = ctx.get('settings').describe({ redactSecrets: true })
+```
+
+For a custom provider such as `zijian`, the plugin:
+
+1. Finds its configurable entry and `settingsNs` / `settingsPath`.
+2. Traverses the live settings profile to obtain `baseURL` and `apiKeyEnv`.
+3. Reads `displayName` if present; otherwise uses the registry name.
+4. Resolves the credential through `ctx.credentials.resolve(apiKeyEnv)`.
+
+Example:
+
+```yaml
+providers:
+  zijian:
+    apiKeyEnv: ZIJIAN_API_KEY
+    api: openai-responses
+    baseURL: https://zzjgpt.cc
+    displayName: codex
+    models:
+      - id: gpt-6-astra
+        name: gpt-6-astra
+        reasoningEfforts:
+          high: high
+          max: max
+
+  grok-pojia:
+    displayName: grok-破甲
+    apiKeyEnv: GROK_POJIA_API_KEY
+    api: openai-responses
+    baseURL: https://api.aivkey.com/v1
+    models:
+      - id: grok-4.6
+        name: Grok 4.6
+        reasoningEfforts:
+          low: low
+          high: high
+          max: max
+```
+
+Only providers with both `baseURL` and `apiKeyEnv` are treated as queryable custom channels. Built-in adapters are recognized by provider id:
+
+- `opencode-go`
+- `deepseek-official`
+- `deepseek-account`
+
+## Built-in adapters
 
 ### OpenCode Go
 
-The plugin expects a DSH `llm-pi-ai` provider whose provider id is exactly `opencode-go`:
-
-```yaml
-- id: llm-pi-ai
-  config:
-    providers:
-      opencode-go:
-        baseURL: https://opencode.ai/zen/go/v1
-        apiKeyEnv: OPENCODE_GO_API_KEY
-        models:
-          - id: deepseek-v4.1-flash
-            name: DeepSeek V4.1 Flash
-            contextWindow: 1000000
-            maxTokens: 384000
-            input:
-              - text
-              - image
+```text
+GET https://opencode.ai/zen/go/v1/usage
+Authorization: Bearer <OPENCODE_GO_API_KEY>
 ```
 
-### DeepSeek
+The Host normalizes `usage.rolling`, `usage.weekly`, and `usage.monthly` into:
 
-DSH's built-in DeepSeek deployments use:
-
-- `deepseek-account` for the signed-in DeepSeek account route.
-- `deepseek-official` for the API-key route.
-
-No extra provider entry is required for these built-in routes. Configure a valid `DEEPSEEK_API_KEY` through DSH's credential/model settings for the API-key route.
-
-## Credentials and account access
-
-The Host resolves:
-
-```js
-await ctx.credentials.resolve('OPENCODE_GO_API_KEY')
-await ctx.credentials.resolve('DEEPSEEK_API_KEY')
+```json
+{
+  "key": "week",
+  "label": "本周",
+  "percentRemaining": 75,
+  "resetsAt": "2026-12-15T04:00:00.000Z"
+}
 ```
 
-For `deepseek-account` the Host first calls the signed-in DSH account service:
+### DeepSeek account
+
+The Host first calls the signed-in DSH account service:
 
 ```js
 const account = ctx.get('deepseekAccount')
@@ -61,156 +96,211 @@ const details = await account.getBalance({
 })
 ```
 
-The account service reports recharge (`value`) and bonus (`bonusWallets`) wallets separately. The Host converts them to one total per currency. If the account service is unavailable, signed out, or fails, the Host falls back to `DEEPSEEK_API_KEY` and the official balance endpoint.
+The account service returns recharge (`value`) and bonus (`bonusWallets`) wallets separately. The plugin sums them per currency and reports the source as `DSH 账号`.
 
-The API-key route calls:
+If the account service is unavailable, signed out, or fails, the Host falls back to the DeepSeek API-key balance endpoint.
+
+### DeepSeek API
 
 ```text
 GET https://api.deepseek.com/user/balance
 Authorization: Bearer <DEEPSEEK_API_KEY>
 ```
 
-Expected upstream body:
+The balance is shown as a wallet row with total, recharge, and granted amounts. No reset countdown is invented.
+
+## Sub2API auto-detection
+
+### Candidate paths
+
+For a custom provider, the candidate list is built from its `baseURL`:
+
+- If the base URL already ends in `/v1`, try:
+  - `/v1/usage`
+  - `/v1/sub2api/billing`
+- Otherwise try:
+  - `/v1/usage`
+  - `/usage`
+  - `/api/v1/usage`
+  - `/v1/sub2api/billing`
+  - `/sub2api/billing`
+
+Each candidate is an authenticated request using the provider's own key:
+
+```text
+GET <candidate>
+Authorization: Bearer <apiKeyEnv value>
+Accept: application/json
+```
+
+A candidate only wins when its body is recognized as Sub2API usage.
+
+### Successful-path memory
+
+A winning endpoint is persisted in:
+
+```text
+%USERPROFILE%\.dsh\profiles\<profile>\.dsh-channel-balance\routes.json
+```
+
+The file contains only provider ids and endpoint URLs, for example:
 
 ```json
 {
-  "is_available": true,
-  "balance_infos": [
-    {
-      "currency": "CNY",
-      "total_balance": "88.50",
-      "granted_balance": "8.50",
-      "topped_up_balance": "80.00"
-    }
+  "zijian": "https://zzjgpt.cc/v1/usage",
+  "grok-pojia": "https://api.aivkey.com/v1/usage"
+}
+```
+
+It never contains credentials, headers, response bodies, prompts, or session data.
+
+On each later request:
+
+1. Try the remembered endpoint first.
+2. If it succeeds, use it.
+3. If it fails, delete the remembered entry and try every candidate again.
+4. Remember the first endpoint that succeeds.
+
+This is the desired behavior: normal requests hit one fixed path; abnormal failures trigger a full channel re-probe.
+
+### Accepted response modes
+
+`quota_limited`:
+
+```json
+{
+  "mode": "quota_limited",
+  "isValid": true,
+  "quota": { "limit": 50, "used": 10, "remaining": 40, "unit": "USD" },
+  "rate_limits": [
+    { "window": "5h", "limit": 10, "used": 2, "remaining": 8, "reset_at": "2026-12-14T20:00:00.000Z" },
+    { "window": "7d", "limit": 25, "used": 5, "remaining": 20 }
   ]
 }
 ```
 
-Do not:
+`unrestricted` wallet:
 
-- put keys in `package.json`
-- put keys in a client-side config
-- commit `.credentials.yaml` or `.env`
-- expose account tokens to the client
+```json
+{
+  "mode": "unrestricted",
+  "isValid": true,
+  "planName": "钱包余额",
+  "balance": 12.34,
+  "remaining": 12.34,
+  "unit": "USD"
+}
+```
 
-## What the UI shows
+`unrestricted` subscription:
 
-### OpenCode Go
+```json
+{
+  "mode": "unrestricted",
+  "isValid": true,
+  "planName": "Pro",
+  "remaining": 15,
+  "unit": "USD",
+  "subscription": {
+    "daily_usage_usd": 2,
+    "daily_limit_usd": 5,
+    "weekly_usage_usd": 10,
+    "weekly_limit_usd": 25,
+    "monthly_usage_usd": 20,
+    "monthly_limit_usd": 50,
+    "expires_at": "2027-01-01T00:00:00Z"
+  }
+}
+```
 
-| Window | Main badge label | Popover detail |
-|---|---|---|
-| 5h | `5h X%` | `X 小时 Y 分钟后重置` + exact reset time |
-| week | `周 X%` | `X 天 Y 小时后重置` + exact reset time |
-| month | `月 X%` | `X 天 Y 小时后重置` + exact reset time |
+## UI behavior
 
-`X` is the remaining percentage: `100 - upstream.usage.<window>.percent`.
+### Composer badge
 
-### DeepSeek
+- `opencode-go`: metrics for `5h`, `周`, and `月`.
+- DeepSeek or custom wallet: a compact `余额` metric.
+- Custom quota/subscription: a compact lowest-window or balance hint.
+- Unsupported/unconfigured: `未配置` or `读取失败`.
+- Hover/focus: popover with balance rows and/or quota rows, source, path-memory indicator, update time, and manual refresh.
 
-| Where | Content |
+### Model-picker hint
+
+The plugin registers the DSH slot:
+
+```text
+conversation.input.model.label
+```
+
+For `placement === 'option'`, it renders the model name followed by a tertiary hint from the summary map:
+
+```text
+gpt-6-astra   5h 80%
+grok-4.6      $12.34
+```
+
+The hint is fetched asynchronously from `/api/dsh-channel-balance/summaries` and cached for five minutes. It does not block the model menu.
+
+## Preferred reasoning effort
+
+After a model switch settles, the plugin inspects the new model's catalog entry. If it advertises a `high` effort, the plugin calls:
+
+```js
+ctx.remote.session.selectModel({
+  sessionId,
+  provider,
+  model,
+  reasoningEffort: 'high',
+})
+```
+
+Rules:
+
+- Only runs when the provider/model pair changes.
+- Does not override a later manual effort choice for the same model.
+- Skips models without `high`.
+- Uses the normal DSH selection path, so the Host and composer remain authoritative.
+
+## Refresh and cache
+
+| Item | Value |
 |---|---|
-| Compact badge | `DeepSeek · 余额 ¥X.XX` using the primary currency |
-| Popover | Every returned currency: available total, recharge balance, bonus balance |
-| Status | `余额可用`, `余额偏低` (below 10 CNY or 2 USD), `余额不足` (zero), or `余额不可用` |
-| Footer note | `余额制，无周期性重置；充值到账或调用后会更新。` |
-| Source | `DSH 账号` or `DeepSeek API Key` depending on the path used |
-
-DeepSeek does not expose a rolling/weekly/monthly reset window in this plugin; the UI does not invent one.
-
-The badge is rendered only when the current session model provider is a supported provider. It disappears while switching to another provider.
-
-## Refresh behavior
-
-| Behavior | Value |
-|---|---|
-| Automatic refresh in the browser | 5 minutes |
-| Host-side successful-response cache | 20 seconds per provider |
-| Browser request cache | `no-store` |
-| Upstream request timeout | 15 seconds |
-| Manual refresh | Click the badge |
+| Composer auto-refresh | 5 minutes |
+| Model-picker summaries | 5 minutes |
+| Host success cache | 5 minutes |
+| Manual refresh | `?refresh=1` bypasses the Host success cache |
+| Candidate timeout | 15 seconds |
+| Endpoint memory | Persistent across Host restarts; re-probed only after failure |
+| Summary duration | 20 seconds per provider |
 
 ## HTTP routes
 
-Current route:
+```text
+GET /api/dsh-channel-balance/provider?provider=<id>
+GET /api/dsh-channel-balance/provider?provider=<id>&refresh=1
+GET /api/dsh-channel-balance/summaries
+```
+
+Compatibility aliases from earlier releases:
 
 ```text
-GET /api/dsh-usage?provider=opencode-go
-GET /api/dsh-usage?provider=deepseek-account
-GET /api/dsh-usage?provider=deepseek-official
+GET /api/dsh-usage?provider=<id>
+GET /api/dsh-opencode-go-usage?provider=<id>
+GET /api/dsh-channel-balance
 ```
 
-Legacy route retained for old clients:
+All are exact, same-origin routes with `auth: 'required'`.
 
-```text
-GET /api/dsh-opencode-go-usage
-```
+## Error codes
 
-Routes use `auth: 'required'` and are same-origin. They never return a key or raw upstream body.
-
-### OpenCode Go success shape
-
-```json
-{
-  "ok": true,
-  "provider": "opencode-go",
-  "kind": "windows",
-  "displayName": "OpenCode Go",
-  "fetchedAt": "2026-12-13T00:00:00.000Z",
-  "windows": [
-    {
-      "key": "5h",
-      "label": "5小时",
-      "percentUsed": 5,
-      "percentRemaining": 95,
-      "resetsAt": "2026-12-13T03:18:24.000Z"
-    }
-  ]
-}
-```
-
-### DeepSeek balance success shape
-
-```json
-{
-  "ok": true,
-  "provider": "deepseek-account",
-  "kind": "balance",
-  "displayName": "DeepSeek 账号",
-  "source": "account",
-  "fetchedAt": "2026-12-13T00:00:00.000Z",
-  "isAvailable": true,
-  "balances": [
-    {
-      "currency": "CNY",
-      "total": 88.5,
-      "granted": 8.5,
-      "toppedUp": 80
-    }
-  ]
-}
-```
-
-`source` is `account` for the DSH wallet path and `api-key` for the official endpoint path.
-
-### Application-level errors
-
-The route returns a JSON body; upstream failures use HTTP 200 with `ok: false`:
-
-| `error` | Meaning |
+| Code | Meaning |
 |---|---|
-| `credential_missing` | Required credential is not configured |
+| `credential_missing` | `apiKeyEnv` is not configured or has no value |
+| `channel_unconfigured` | Provider has no usable `baseURL` |
+| `invalid_base_url` | The configured URL cannot produce candidates |
 | `network_error` | DNS/TLS/connection failure |
-| `invalid_response` | upstream returned a non-JSON response |
-| `upstream_error` | upstream returned an HTTP error (for example an invalid API key) |
-| `unexpected_response` | no recognized windows or balance data |
+| `invalid_response` | Non-JSON response |
+| `upstream_error` | Gateway returned a non-2xx response |
+| `unexpected_response` | JSON did not match any recognized balance/usage shape |
+| `internal_error` | Unexpected Host failure |
 
-Invalid provider ids return HTTP 400 `invalid_provider`. An unexpected internal failure returns HTTP 500 `internal_error`; a cancelled request returns HTTP 499 `cancelled`.
-
-## Provider-switch behavior
-
-The client uses `modelDirectories.directoryFor(sessionId)` and subscribes to its snapshot store. It checks, in order:
-
-1. `snapshot.pending.provider` while a model switch is committing
-2. `snapshot.current.provider`
-
-As a fallback it reads the session's `modelSelection` projection. The component keys its request and loading state by provider, so switching between Go and DeepSeek never renders stale data from the previous provider.
+Errors are returned without caching so the next click or refresh can recover.

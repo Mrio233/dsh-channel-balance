@@ -1,36 +1,21 @@
-# 供应商用量
+# 渠道余额
 
-一个会跟随当前供应商切换的 DSH 输入框用量徽标。
-
-![徽标](assets/badge-popover.png)
+一个统一的 DSH 多渠道余额/额度插件，支持 OpenCode Go、DeepSeek 和自定义 Sub2API 渠道。
 
 ## 行为
 
-- `opencode-go`：显示 5 小时、本周、本月**剩余**额度，以及细进度条、准确重置时间和倒计时。
-- `deepseek-account`：优先读取已登录的 DSH DeepSeek 账号钱包，失败时回退到 `DEEPSEEK_API_KEY`。
-- `deepseek-official`：通过 `DEEPSEEK_API_KEY` 请求 `https://api.deepseek.com/user/balance`。
-- DeepSeek 按币种显示可用总额、充值余额、赠送余额，并明确说明没有周期性重置。
-- 不支持的供应商隐藏徽标；切换到其他供应商时旧视图立即隐藏。
-- 每 5 分钟自动刷新，点击立即刷新；Go 倒计时每 30 秒更新一次。
-- API Key 与账号 Token 只保留在 DSH Host，不进入浏览器。
-
-## 安装
-
-参见 [安装说明](INSTALL.zh-CN.md)。简化步骤：
-
-1. DSH → 插件 → 添加插件。
-2. 输入 GitHub 地址或本地目录路径。
-3. 安装后选择 **立即启用**。
-4. 如果提示需要重启，重启 DSH。
+- 跟随当前模型供应商。
+- 显示紧凑输入框徽标和主题浮层。
+- 在模型选择列表中显示简略额度提示。
+- 从 DSH 实时设置自动识别自定义 Sub2API 渠道。
+- 每个渠道记住首次成功的查询路径；只有失败时才重新遍历全部候选。
+- 每 5 分钟自动刷新，点击立即刷新。
+- 切换模型后，如果模型支持 `high` 推理等级，则自动应用 `high`。
 
 ## 配置
 
-- Go：供应商 ID 必须是 `opencode-go`，并配置 `OPENCODE_GO_API_KEY`。
-- DeepSeek API：配置有效的 `DEEPSEEK_API_KEY`。
-- DeepSeek 账号：DSH 中已登录 DeepSeek 账号。
-
-详见 [配置与 API](CONFIGURATION.md)。
+自定义供应商只需在 DSH provider profile 中配置 `baseURL` 和 `apiKeyEnv`，不需要在插件里重复配置。
 
 ## 安全
 
-客户端只接收归一化后的额度/余额数据，不会收到供应商密钥或 DSH 账号 Token。Host 接口同源并要求认证。
+浏览器只接收归一化余额、额度窗口、显示名、时间戳和查询路径；供应商密钥和账号 Token 始终留在 Host。

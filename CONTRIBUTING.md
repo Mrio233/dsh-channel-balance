@@ -1,12 +1,12 @@
 # Contributing
 
-Thanks for improving the plugin.
+Thanks for improving `dsh-channel-balance`.
 
 ## Before opening a pull request
 
-1. Keep the provider-gating behavior intact: the badge must render only for `opencode-go`.
-2. Keep the API key on the Host side.
-3. Add or update tests when changing parsing, provider detection, or API behavior.
+1. Preserve provider-aware behavior: the badge follows the active DSH provider and never displays stale data from a previous provider.
+2. Keep all provider keys and DSH account tokens on the Host.
+3. Add tests for parsing, candidate-path generation, provider detection, slot registration, or preferred-effort behavior when those areas change.
 4. Run:
 
    ```bash
@@ -15,30 +15,26 @@ Thanks for improving the plugin.
    npm pack --dry-run
    ```
 
-5. Describe the tested DSH version and the provider-switch test you performed.
+5. Describe the DSH version and the integration scenario you tested.
+
+## Useful integration checks
+
+- Go model shows the Go metrics.
+- DeepSeek account/API model shows a balance and no invented reset window.
+- Custom Sub2API provider shows `codex`/`grok-破甲`-style balance and, on first successful query, the endpoint path is remembered.
+- Model picker rows show compact hints.
+- Switching models applies `high` once when the model offers it; a later manual effort choice is preserved.
 
 ## Commit style
 
 Use a short imperative subject, for example:
 
 ```text
-fix: hide badge when provider switch is pending
-docs: add local installation guide
+feat: add generic Sub2API channel detection
+fix: re-probe custom endpoint after failure
+docs: explain model-picker hints
 ```
 
 ## Issues
 
-Please include:
-
-- DSH version
-- plugin version
-- provider id (not the API key)
-- whether the model menu shows the provider
-- the badge popover / structured error
-- sanitized console or DSH logs
-
-Never include credentials or private session content.
-
-## Code of conduct
-
-Be respectful, specific, and constructive. This is a small community utility.
+Include DSH version, plugin version, provider id (not the key), the popover error, and sanitized logs. Never include credentials or private session content.

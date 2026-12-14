@@ -1,36 +1,21 @@
-# Provider usage
+# Channel balance
 
-A compact, provider-aware usage badge for the DeepSeek Harness composer.
-
-![Badge](assets/badge-popover.png)
+A unified DSH balance/usage plugin for OpenCode Go, DeepSeek, and custom Sub2API channels.
 
 ## Behavior
 
-- `opencode-go`: shows **remaining** 5-hour, weekly, and monthly quota with progress bars, exact reset time, and relative countdown.
-- `deepseek-account`: reads the signed-in DSH DeepSeek wallet first, falling back to `DEEPSEEK_API_KEY`.
-- `deepseek-official`: reads official DeepSeek balance from `https://api.deepseek.com/user/balance`.
-- DeepSeek shows total, recharge, and bonus balance per currency and states that it has no periodic reset.
-- Unsupported providers hide the badge; a pending switch away hides the old view immediately.
-- Refreshes every 5 minutes and on click. Go countdowns update every 30 seconds.
-- Keeps API keys inside the DSH Host.
+- Follows the active model provider.
+- Shows a compact composer badge and a themed detail popover.
+- Shows a small quota/balance hint in model-picker rows.
+- Detects custom Sub2API channels from live DSH settings.
+- Remembers the first successful query path per provider, and re-probes all candidates only after a failure.
+- Refreshes every five minutes and on click.
+- Applies `high` reasoning effort after a model switch when the model supports it.
 
-## Install
+## Configuration
 
-See [installation](INSTALL.md). Short version:
-
-1. DSH → 插件 → 添加插件.
-2. Enter the GitHub URL or local folder path.
-3. Install and choose **Enable now**.
-4. Restart/reload DSH if requested.
-
-## Configure
-
-- Go requires provider id `opencode-go` and `OPENCODE_GO_API_KEY`.
-- DeepSeek API requires a valid `DEEPSEEK_API_KEY`.
-- DeepSeek Account requires a signed-in DSH DeepSeek account.
-
-See [configuration](CONFIGURATION.md) for details.
+Custom providers need `baseURL` and `apiKeyEnv` in their DSH provider profile. No duplicate plugin configuration is required.
 
 ## Security
 
-The client receives only normalized usage/balance data. It never receives provider keys or DSH account tokens. Host routes are authenticated and same-origin.
+The browser receives normalized balances, quota windows, display labels, timestamps, and endpoint paths only. Provider keys and account tokens stay in the Host.

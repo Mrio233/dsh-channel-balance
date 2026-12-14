@@ -14,10 +14,10 @@
 1. 打开 DSH 左侧 **插件**。
 2. 点击 **添加插件**。
 3. 输入以下任一地址：
-   - GitHub 地址：`https://github.com/Mrio233/dsh-opencode-go-usage`
-   - 本地目录：`C:\work\dsh-opencode-go-usage`
-   - tarball：`C:\work\dsh-opencode-go-usage-0.3.0.tgz`
-4. 等待检查结果显示 `dsh-opencode-go-usage`。
+   - GitHub 地址：`https://github.com/Mrio233/dsh-channel-balance`
+   - 本地目录：`C:\work\dsh-channel-balance`
+   - tarball：`C:\work\dsh-channel-balance-0.4.0.tgz`
+4. 等待检查结果显示 `dsh-channel-balance`。
 5. 安装。
 6. 出现 **立即启用** 时选择它。
 7. 如果提示需要重启，请完整退出并重开 DSH。启用 HMR 时刷新页面可能足够，但新客户端 bundle 最稳妥的方式仍是完整重启。
@@ -33,18 +33,18 @@
 
 ```bash
 # GitHub
-dsh plugin --profile desktop add "github:Mrio233/dsh-opencode-go-usage"
+dsh plugin --profile desktop add "github:Mrio233/dsh-channel-balance"
 
 # 本地目录
-dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage"
+dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance"
 
 # tarball
-dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage-0.3.0.tgz"
+dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.4.0.tgz"
 ```
 
 `dsh plugin` 只是把 `add` 转交给 pnpm；它不会自动把组合包加入 `dsh.profile.bundles`。安装后请：
 
-- 在 **插件** 页面启用 `dsh-opencode-go-usage`，或
+- 在 **插件** 页面启用 `dsh-channel-balance`，或
 - 手动编辑：
 
 ```text
@@ -56,7 +56,7 @@ dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage-0.3.0.tgz"
 ```json
 {
   "dependencies": {
-    "dsh-opencode-go-usage": "file:C:\\work\\dsh-opencode-go-usage"
+    "dsh-channel-balance": "file:C:\\work\\dsh-channel-balance"
   },
   "dsh": {
     "profile": {
@@ -64,7 +64,7 @@ dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage-0.3.0.tgz"
         "@deepseek-ai/dsh-base",
         "@deepseek-ai/dsh-web-app",
         "@deepseek-ai/dsh-desktop-host",
-        "dsh-opencode-go-usage"
+        "dsh-channel-balance"
       ]
     }
   }
@@ -80,7 +80,7 @@ dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage-0.3.0.tgz"
 1. 把仓库目录复制到：
 
    ```text
-   %USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-opencode-go-usage
+   %USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-channel-balance
    ```
 
 2. 编辑 `%USERPROFILE%\.dsh\profiles\desktop\package.json`：
@@ -88,17 +88,17 @@ dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage-0.3.0.tgz"
    ```json
    {
      "dependencies": {
-       "dsh-opencode-go-usage": "link:./plugins/dsh-opencode-go-usage"
+       "dsh-channel-balance": "link:./plugins/dsh-channel-balance"
      }
    }
    ```
 
-3. 把 `dsh-opencode-go-usage` 追加到 `dsh.profile.bundles` 末尾。
+3. 把 `dsh-channel-balance` 追加到 `dsh.profile.bundles` 末尾。
 4. 创建链接：
 
    ```bat
    mkdir "%USERPROFILE%\.dsh\profiles\desktop\node_modules"
-   cmd /c mklink /J "%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-opencode-go-usage" "%USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-opencode-go-usage"
+   cmd /c mklink /J "%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-channel-balance" "%USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-channel-balance"
    ```
 
 5. 完整退出并重开 DSH。
@@ -147,18 +147,18 @@ dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage-0.3.0.tgz"
 
 ### 手动安装
 
-1. 从 `dsh.profile.bundles` 删除 `dsh-opencode-go-usage`。
+1. 从 `dsh.profile.bundles` 删除 `dsh-channel-balance`。
 2. 从 `dependencies` 删除对应依赖。
 3. 删除目录：
 
    ```text
-   %USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-opencode-go-usage
+   %USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-channel-balance
    ```
 
 4. 如果存在 junction，删除：
 
    ```bat
-   cmd /c rmdir "%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-opencode-go-usage"
+   cmd /c rmdir "%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-channel-balance"
    ```
 
 5. 重启 DSH。
@@ -171,4 +171,4 @@ dsh plugin --profile desktop add "file:C:\work\dsh-opencode-go-usage-0.3.0.tgz"
 npm pack
 ```
 
-会生成 `dsh-opencode-go-usage-0.3.0.tgz`。可以把它附加到 GitHub Release，也可以在插件管理器中用绝对路径安装。注意：插件本身不需要联网即可安装，但运行时 Host 仍必须能访问 OpenCode usage API or DeepSeek balance API。
+会生成 `dsh-channel-balance-0.4.0.tgz`。可以把它附加到 GitHub Release，也可以在插件管理器中用绝对路径安装。注意：插件本身不需要联网即可安装，但运行时 Host 仍必须能访问 OpenCode, DeepSeek, or Sub2API usage API。
