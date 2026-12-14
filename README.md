@@ -10,6 +10,7 @@ It adds a provider-aware balance/usage badge to the composer, compact balance hi
 - **DeepSeek**: shows official wallet balance for the signed-in DSH account or `DEEPSEEK_API_KEY`; wallet totals, recharge, and bonus are shown without inventing periodic limits.
 - **Custom Sub2API channels**: detects providers configured in DSH with `baseURL` + `apiKeyEnv`, queries their Sub2API usage endpoint, and shows either wallet balance or quota/subscription windows under the provider's `displayName`.
 - **Model-picker provider hints**: each provider heading shows a compact summary such as `本月 75%`, `¥8.75`, `$74.64`, or `$3.43` once summaries load; individual model rows show only the model name.
+- **Background warm-up**: the Host warms every queryable channel shortly after loading and keeps expired caches fresh in the background. Opening the model picker returns cached values immediately instead of waiting for every provider.
 - **Automatic path memory**: after a custom gateway answers successfully, that endpoint is remembered per provider. Later requests try only the remembered path; only a failure triggers a full re-probe of all candidate paths.
 - **Preferred reasoning effort**: after switching to a different model, if that model supports `high`, DSH's reasoning effort is set to `high` instead of staying at `default`. A later manual effort choice for the same model is preserved.
 - **Quiet native UI**: transparent composer trigger, status dot, themed popover, thin rules, and no gradients or promotional cards.
@@ -70,7 +71,7 @@ The successful `provider -> endpoint` mapping is stored in:
 %USERPROFILE%\.dsh\profiles\<profile>\.dsh-channel-balance\routes.json
 ```
 
-Only endpoint URLs are stored; no API keys or response bodies. The first cold request to a gateway can take longer than a warm one, so candidate and summary timeouts allow up to 15 s / 20 s respectively. Once a path is remembered, it is tried first on every refresh. If that request fails, the remembered route is removed and all candidates are probed again.
+Only endpoint URLs are stored; no API keys or response bodies. The first cold request to a gateway can take longer than a warm one, so each candidate allows up to 15 s. Host background summary probes allow 30 s and never block the model-picker route. Once a path is remembered, it is tried first on every refresh. If that request fails, the remembered route is removed and all candidates are probed again.
 
 ## Model-picker hints and preferred `high` effort
 
@@ -89,6 +90,8 @@ Each provider heading is decorated with a compact hint from that provider's curr
 - Missing/unavailable: `未配置` / `读取失败`
 
 Hints are asynchronous, never block the menu, and are attached only while the menu is open. The client deduplicates in-flight requests and caches summaries for five minutes.
+
+The summaries route answers immediately: it returns cached summaries plus a `pending` list and keeps probing missing or expired providers in the background. The client polls only while pending providers remain, updating provider headings progressively. A heading without a cached value briefly shows `加载中…` until its probe finishes.
 
 When a model switch is initiated through the model picker, the plugin waits for the selection to settle. If the newly selected model exposes a `high` reasoning effort and the current effort is not already `high`, it calls the normal DSH `selectModel` path with `reasoningEffort: 'high'`. It does not override a later manual effort choice for the same model and leaves models without `high` at their provider default.
 
@@ -115,8 +118,9 @@ Host routes
 
 ### Refresh and cache
 
+- Host background warm-up: triggered on startup, checked every 60 seconds, and refreshes expired entries after the five-minute success cache.
 - Composer auto-refresh: five minutes; clicking the badge refreshes immediately.
-- Model-picker summaries: five minutes, shared across provider headings.
+- Model-picker summaries: five minutes, shared across provider headings, with progressive polling while background probes remain pending.
 - Host success cache: five minutes per provider.
 - Manual refresh (`refresh=1`): bypasses the Host success cache but still uses the remembered endpoint first.
 - Errors are never cached, so a failed channel can recover on the next refresh.
@@ -141,7 +145,7 @@ Then enable the plugin and restart DSH if the Host route was not already loaded.
 ### From a release tarball
 
 ```powershell
-dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.4.1.tgz"
+dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.4.2.tgz"
 ```
 
 ## HTTP routes
@@ -179,7 +183,7 @@ npm test
 npm pack --dry-run
 ```
 
-The test suite covers 32 cases across OpenCode Go parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription parsing, candidate endpoint generation, provider switching, model-label slot registration, provider-header hint mapping, and preferred `high` effort selection.
+The test suite covers 33 cases across OpenCode Go parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription parsing, candidate endpoint generation, provider switching, model-label slot registration, provider-header hint mapping, and preferred `high` effort selection.
 
 ## License
 

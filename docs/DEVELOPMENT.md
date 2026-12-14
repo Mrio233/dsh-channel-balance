@@ -27,7 +27,7 @@ npm test
 npm pack --dry-run
 ```
 
-The test suite currently covers 32 cases: provider switching, Go quota parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription responses, candidate URLs, model-label slot registration, provider-header hint mapping, and preferred `high` effort selection.
+The test suite currently covers 33 cases: provider switching, Go quota parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription responses, candidate URLs, model-label slot registration, provider-header and pending hint mapping, non-blocking Host summary responses, and preferred `high` effort selection.
 
 ## Integration test
 
@@ -35,7 +35,7 @@ Use a separate conversation or test profile for model switching.
 
 1. Open a new session.
 2. Confirm the Go model shows the composer badge.
-3. Open the model selector and confirm compact hints appear next to provider headings, while model rows show only model names.
+3. Open the model selector and confirm compact hints appear next to provider headings, while model rows show only model names. On a cold Host, headers fill in progressively from the background probes without delaying the menu.
 4. Choose a `deepseek-account` model and confirm the wallet badge plus `无周期性重置`.
 5. Choose a custom Sub2API provider; confirm the badge identifies the display name and the popover shows balance/windows and a remembered query path.
 6. Switch back to Go; the old custom values must not remain.

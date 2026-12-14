@@ -84,6 +84,12 @@ snapshot.pending.provider ?? snapshot.current.provider
 
 Each provider change resets the loading state, aborts the previous request, and starts a new five-minute timer. The model-picker summary store is shared across rendered model labels and provider headings, and de-duplicates in-flight requests.
 
+## Host background warm-up
+
+`apply()` starts Host background warming at 600 ms and 3 s, then checks every 60 seconds. `warmProvider` skips fresh success-cache entries, reuses an in-flight probe, applies a short failure cooldown, and probes with an independent 30-second timeout.
+
+`/api/dsh-channel-balance/summaries` never waits for probes. It returns cached (or last-known stale) summaries immediately plus a `pending` list while missing or expired providers keep probing in the background. `probeProvider` records every success or failure in `summaryCache`, so later summary reads are instant. The client polls only while `pending` is non-empty and updates provider headings progressively; a heading without any cached value shows `加载中…` until its probe settles.
+
 ## UI design
 
 - The trigger is a transparent toolbar text button with a 6px state dot.
@@ -98,6 +104,7 @@ Each provider change resets the loading state, aborts the previous request, and 
 - Missing profile or credential → `未配置`.
 - Gateway/auth/network/shape failure → `读取失败`; details live in the popover.
 - Remembered path fails → full candidate probe; a new success replaces the memory.
+- Pending provider summary → heading shows `加载中…` until the background probe settles.
 - Model summary failure → no hint on that provider heading; the composer badge is unaffected.
 - Model without `high` → preferred-effort hook does nothing.
 - Unsupported provider id → Host returns a structured error; no client exception escapes.

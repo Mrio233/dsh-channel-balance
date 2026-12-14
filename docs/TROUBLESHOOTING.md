@@ -60,7 +60,7 @@ Hints are asynchronous and appear next to provider group headings, not on indivi
 - the provider profile has a valid `baseURL`/`apiKeyEnv`;
 - DSH provides the `data-menu-group-heading` markers (the tested `0.3.0-rc.1` build does).
 
-The menu itself is never blocked by the summary request.
+The menu itself is never blocked by the summary request. The Host returns cached values plus a `pending` list immediately and probes in the background. A heading that stays on `加载中…` means its background probe has not settled yet; each background probe has a 30-second timeout.
 
 ## Reasoning effort still shows Default
 

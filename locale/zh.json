@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "渠道余额",
-    "description": "统一查看 OpenCode Go、DeepSeek 和自动识别的 Sub2API 渠道余额/额度，并在模型选择器中显示简略额度、切换模型后优先使用 high 推理。",
+    "description": "统一查看 OpenCode Go、DeepSeek 和自动识别的 Sub2API 渠道余额/额度，在模型选择器供应商标题旁显示简略额度，后台预热并在切换模型后优先使用 high 推理。",
     "detail": "docs/DETAIL.zh-CN.md"
   }
 }

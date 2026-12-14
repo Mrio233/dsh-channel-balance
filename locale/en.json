@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Channel balance",
-    "description": "Unified DSH balance and usage badge for OpenCode Go, DeepSeek, and auto-detected Sub2API channels, with model-picker hints and preferred high reasoning.",
+    "description": "Unified DSH balance and usage badge for OpenCode Go, DeepSeek, and auto-detected Sub2API channels, with background-warmed provider-heading hints and preferred high reasoning.",
     "detail": "docs/DETAIL.md"
   }
 }

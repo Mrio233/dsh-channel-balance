@@ -380,4 +380,7 @@ test('keeps model rows clean and resolves compact provider header hints', () => 
   assert.equal(goHint.tone, 'warn')
   assert.equal(providerHeaderHint({ status: 'ready', values: {} }, 'zijian'), undefined)
   assert.equal(providerHeaderHint({ status: 'loading', values: { zijian: { short: '$74.64' } } }, 'zijian'), undefined)
+  const pendingHint = providerHeaderHint({ status: 'ready', values: {}, pending: ['zijian'] }, 'zijian')
+  assert.equal(pendingHint.text, '加载中…')
+  assert.equal(pendingHint.tone, 'muted')
 })

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2
+
+- Warm all queryable providers in the Host background on startup and refresh expired caches without blocking the UI.
+- Make `/api/dsh-channel-balance/summaries` return cached values immediately with a `pending` list instead of awaiting every provider.
+- Poll progressively in the client while background probes finish, showing a compact `加载中…` placeholder only when no cached value exists.
+- Keep provider-heading placement, the composer badge, Sub2API path memory, and preferred `high` reasoning unchanged.
+
 ## 0.4.1
 
 - Move model-picker balance/quota hints from individual model rows to provider group headings.

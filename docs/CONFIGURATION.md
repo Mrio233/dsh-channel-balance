@@ -237,7 +237,7 @@ codex             $74.64
 grok-破甲         $3.43
 ```
 
-The hint is fetched asynchronously from `/api/dsh-channel-balance/summaries` and cached for five minutes. It does not block the model menu and is removed when the menu closes or the summary is unavailable.
+The hint is fetched asynchronously from `/api/dsh-channel-balance/summaries` and cached for five minutes. The route returns cached values immediately with a `pending` list while background probes continue; the client polls progressively and shows `加载中…` only when a provider still has no cached value. Hints never block the model menu and are removed when the menu closes or the summary is unavailable.
 
 ## Preferred reasoning effort
 
@@ -263,13 +263,15 @@ Rules:
 
 | Item | Value |
 |---|---|
+| Background warm-up | Host start + every 60 seconds; refreshes after the 5-minute cache expires |
 | Composer auto-refresh | 5 minutes |
-| Model-picker summaries | 5 minutes |
+| Model-picker summaries | 5 minutes + progressive polling while pending |
 | Host success cache | 5 minutes |
 | Manual refresh | `?refresh=1` bypasses the Host success cache |
 | Candidate timeout | 15 seconds |
+| Background summary probe timeout | 30 seconds |
+| Summary route | Immediate cached response + `pending` list |
 | Endpoint memory | Persistent across Host restarts; re-probed only after failure |
-| Summary duration | 20 seconds per provider |
 
 ## HTTP routes
 
