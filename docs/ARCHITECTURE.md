@@ -12,7 +12,7 @@ lib/index.js        Host: provider discovery, credential resolution, routes, cac
 lib/usage.js        Pure OpenCode Go quota normalization
 lib/deepseek.js     Pure DeepSeek API/account balance normalization
 lib/channels.js     Pure Sub2API candidate paths, response normalization, summaries
-lib/client.js       Client: provider-aware badge, model-picker hint, preferred effort
+lib/client.js       Client: provider-aware badge, provider-heading hints, preferred effort
 ```
 
 ## Host flow
@@ -73,7 +73,7 @@ Successful normalized payloads are cached in memory for five minutes. The cache 
 `lib/client.js` is a DSH module-loader bundle. It has three contributions:
 
 1. `conversation.input.right` — the composer balance badge.
-2. `conversation.input.model.label` — a non-interactive model-picker hint.
+2. `conversation.input.model.label` — keeps model rows clean, exposes each row's provider id, and syncs compact summaries onto model-menu provider headings via DSH's stable `data-menu-group-heading` markers.
 3. A session-level preferred-effort hook — calls `ctx.remote.session.selectModel()` after a model switch when the model offers `high`.
 
 The badge subscribes to `modelDirectories.directoryFor(sessionId)`:
@@ -82,22 +82,22 @@ The badge subscribes to `modelDirectories.directoryFor(sessionId)`:
 snapshot.pending.provider ?? snapshot.current.provider
 ```
 
-Each provider change resets the loading state, aborts the previous request, and starts a new five-minute timer. The model-picker summary store is shared across every rendered label row and de-duplicates in-flight requests.
+Each provider change resets the loading state, aborts the previous request, and starts a new five-minute timer. The model-picker summary store is shared across rendered model labels and provider headings, and de-duplicates in-flight requests.
 
 ## UI design
 
 - The trigger is a transparent toolbar text button with a 6px state dot.
 - The popover uses DSH theme aliases for surfaces, borders, labels, success/warn/error states.
-- Status color is limited to the dot, progress bars, balances, and tiny model-picker hints.
+- Status color is limited to the dot, progress bars, balances, and compact provider-heading hints.
 - DeepSeek and custom wallet rows show total plus optional recharge/bonus/limit/used details.
 - Sub2API rate-limit rows reuse the same thin progress-bar treatment as Go.
-- Model-picker hints are tertiary text and never become interactive controls.
+- Provider-heading hints are tertiary text, sit beside the provider name, and never become interactive controls. Model rows show only the model name.
 
 ## Failure isolation
 
 - Missing profile or credential → `未配置`.
 - Gateway/auth/network/shape failure → `读取失败`; details live in the popover.
 - Remembered path fails → full candidate probe; a new success replaces the memory.
-- Model summary failure → no hint for that row; the composer badge is unaffected.
+- Model summary failure → no hint on that provider heading; the composer badge is unaffected.
 - Model without `high` → preferred-effort hook does nothing.
 - Unsupported provider id → Host returns a structured error; no client exception escapes.

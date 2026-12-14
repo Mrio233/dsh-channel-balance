@@ -30,7 +30,7 @@ The checkout has already been initialized with branch `main` and the files are s
 ```bash
 git config user.name "Your Name"
 git config user.email "you@example.com"
-git commit -m "Initial release v0.4.0"
+git commit -m "Initial release v0.4.1"
 ```
 
 ## 3. Create the GitHub repository
@@ -58,14 +58,14 @@ Use `--private` if you do not want to publish yet.
 A pack tarball was generated at:
 
 ```text
-dist/dsh-channel-balance-0.4.0.tgz
+dist/dsh-channel-balance-0.4.1.tgz
 ```
 
 It is intentionally ignored by Git; attach it to a GitHub Release instead of committing it:
 
 ```bash
-gh release create v0.4.0 dist/dsh-channel-balance-0.4.0.tgz \
-  --title "v0.4.0" \
+gh release create v0.4.1 dist/dsh-channel-balance-0.4.1.tgz \
+  --title "v0.4.1" \
   --notes-file CHANGELOG.md
 ```
 
@@ -79,7 +79,7 @@ On a test DSH profile, use **插件 → 添加插件** with:
 https://github.com/Mrio233/dsh-channel-balance
 ```
 
-Install, enable, restart/reload, then switch between Go, DeepSeek, and a custom Sub2API channel. Verify the badge, model-picker hints, endpoint path memory, and preferred high effort.
+Install, enable, restart/reload, then switch between Go, DeepSeek, and a custom Sub2API channel. Verify the badge, provider-heading hints in the model picker, endpoint path memory, and preferred high effort.
 
 ## 6. Release checklist
 

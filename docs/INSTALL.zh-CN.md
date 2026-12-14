@@ -16,7 +16,7 @@
 3. 输入以下任一地址：
    - GitHub 地址：`https://github.com/Mrio233/dsh-channel-balance`
    - 本地目录：`C:\work\dsh-channel-balance`
-   - tarball：`C:\work\dsh-channel-balance-0.4.0.tgz`
+   - tarball：`C:\work\dsh-channel-balance-0.4.1.tgz`
 4. 等待检查结果显示 `dsh-channel-balance`。
 5. 安装。
 6. 出现 **立即启用** 时选择它。
@@ -39,7 +39,7 @@ dsh plugin --profile desktop add "github:Mrio233/dsh-channel-balance"
 dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance"
 
 # tarball
-dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.4.0.tgz"
+dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.4.1.tgz"
 ```
 
 `dsh plugin` 只是把 `add` 转交给 pnpm；它不会自动把组合包加入 `dsh.profile.bundles`。安装后请：
@@ -110,16 +110,19 @@ dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.4.0.tgz"
 重启后：
 
 1. 新建一个会话。
-2. 模型选择器选择 **DeepSeek V4.1 Flash**，其供应商应为 `opencode-go`。
+2. 在模型选择器选择 OpenCode Go 模型。
 3. 输入框工具行应出现：
 
    `Go · 5h X% · 周 Y% · 月 Z%`
 
-4. 鼠标悬停应看到彩色详情卡、剩余进度、准确重置时间和相对倒计时。
-5. 切换到 `gpt-6-astra` 或 `Grok 4.6` 等其他供应商。
-6. 徽标必须消失；切回 Go 模型后重新出现。
+4. 打开模型选择器，确认简略额度/余额显示在供应商标题旁（不是每个模型行），模型行只显示模型名。
 
-如果模型菜单里没有 Go 模型，请检查 [CONFIGURATION.md](CONFIGURATION.md) 中的供应商配置。
+
+5. 悬停徽标，确认进度行、重置倒计时、更新时间和手动刷新。
+6. 切换到 DeepSeek 账号/API 模型，确认余额视图和无周期性重置。
+7. 切换到自定义 Sub2API 模型（如 `codex`、`grok-破甲`），确认徽标即时切换且无残留；首次成功后记住查询路径；若模型支持 `high`，确认切换后自动为 high。
+
+如果模型菜单里没有对应模型，请检查 [CONFIGURATION.md](CONFIGURATION.md) 中的供应商配置。
 
 ## 升级
 
@@ -171,4 +174,4 @@ dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.4.0.tgz"
 npm pack
 ```
 
-会生成 `dsh-channel-balance-0.4.0.tgz`。可以把它附加到 GitHub Release，也可以在插件管理器中用绝对路径安装。注意：插件本身不需要联网即可安装，但运行时 Host 仍必须能访问 OpenCode, DeepSeek, or Sub2API usage API。
+会生成 `dsh-channel-balance-0.4.1.tgz`。可以把它附加到 GitHub Release，也可以在插件管理器中用绝对路径安装。注意：插件本身不需要联网即可安装，但运行时 Host 仍必须能访问 OpenCode, DeepSeek, or Sub2API usage API。

@@ -356,3 +356,28 @@ test('prefers high reasoning only for models that expose it', () => {
   assert.equal(preferred({ reasoning: { efforts: [{ id: 'low' }, { id: 'medium' }] } }), undefined)
   assert.equal(preferred({}), undefined)
 })
+
+
+test('keeps model rows clean and resolves compact provider header hints', () => {
+  const h = createHarness({ currentProvider: 'zijian', state: customState })
+  const label = h.registrations.get('conversation.input.model.label')
+  assert.ok(label)
+  const row = label.component({
+    provider: { id: 'zijian', name: 'codex' },
+    model: { name: 'gpt-6-astra' },
+    placement: 'option',
+  })
+  assert.equal(textOf(row).trim(), 'gpt-6-astra')
+  assert.equal(row.props['data-dsh-cb-provider-id'], 'zijian')
+  assert.equal(findByClass(row, 'dsh-cb-model-hint'), undefined)
+
+  const providerHeaderHint = h.exported.__test.providerHeaderHint
+  const customHint = providerHeaderHint({ status: 'ready', values: { zijian: { short: '$74.64', tone: 'good' } } }, 'zijian')
+  assert.equal(customHint.text, '$74.64')
+  assert.equal(customHint.tone, 'good')
+  const goHint = providerHeaderHint({ status: 'ready', values: { 'opencode-go': { short: '本月 75%', tone: 'warn' } } }, 'opencode-go')
+  assert.equal(goHint.text, '本月 75%')
+  assert.equal(goHint.tone, 'warn')
+  assert.equal(providerHeaderHint({ status: 'ready', values: {} }, 'zijian'), undefined)
+  assert.equal(providerHeaderHint({ status: 'loading', values: { zijian: { short: '$74.64' } } }, 'zijian'), undefined)
+})

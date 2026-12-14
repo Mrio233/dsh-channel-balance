@@ -50,14 +50,15 @@ The plugin re-probes all candidates after a remembered path fails. Check:
 
 Deleting this file is safe; the next request re-detects the path.
 
-## Model-picker hints are missing
+## Model-picker provider hints are missing
 
-Hints are asynchronous and only appear for queryable providers. Check:
+Hints are asynchronous and appear next to provider group headings, not on individual model rows. Check:
 
 - `/api/dsh-channel-balance/summaries` returns 200;
 - the provider is in the model registry;
 - the summary cache has finished loading;
-- the provider profile has a valid `baseURL`/`apiKeyEnv`.
+- the provider profile has a valid `baseURL`/`apiKeyEnv`;
+- DSH provides the `data-menu-group-heading` markers (the tested `0.3.0-rc.1` build does).
 
 The menu itself is never blocked by the summary request.
 

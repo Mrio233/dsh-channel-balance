@@ -30,7 +30,7 @@ Get-ChildItem $repo -Recurse -File -Include *.md |
 ```bash
 git config user.name "你的名字"
 git config user.email "you@example.com"
-git commit -m "Initial release v0.4.0"
+git commit -m "Initial release v0.4.1"
 ```
 
 ## 3. 创建 GitHub 仓库
@@ -58,14 +58,14 @@ gh repo create dsh-channel-balance --public --source=. --remote=origin --push
 已经生成了：
 
 ```text
-dist/dsh-channel-balance-0.4.0.tgz
+dist/dsh-channel-balance-0.4.1.tgz
 ```
 
 `dist/` 和 `*.tgz` 已被 `.gitignore` 排除，应该作为 GitHub Release 附件上传，而不是提交进源码：
 
 ```bash
-gh release create v0.4.0 dist/dsh-channel-balance-0.4.0.tgz \
-  --title "v0.4.0" \
+gh release create v0.4.1 dist/dsh-channel-balance-0.4.1.tgz \
+  --title "v0.4.1" \
   --notes-file CHANGELOG.md
 ```
 
@@ -79,7 +79,7 @@ gh release create v0.4.0 dist/dsh-channel-balance-0.4.0.tgz \
 https://github.com/Mrio233/dsh-channel-balance
 ```
 
-安装并启用后重启/刷新，然后在 Go、DeepSeek 和自定义 Sub2API 渠道之间切换，确认徽标、模型选择器额度提示、查询路径记忆和默认 high 推理均正常。
+安装并启用后重启/刷新，然后在 Go、DeepSeek 和自定义 Sub2API 渠道之间切换，确认徽标、模型选择器供应商标题旁的额度提示、查询路径记忆和默认 high 推理均正常。
 
 ## 6. 发布检查清单
 

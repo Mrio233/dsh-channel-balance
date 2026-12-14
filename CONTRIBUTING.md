@@ -22,7 +22,7 @@ Thanks for improving `dsh-channel-balance`.
 - Go model shows the Go metrics.
 - DeepSeek account/API model shows a balance and no invented reset window.
 - Custom Sub2API provider shows `codex`/`grok-破甲`-style balance and, on first successful query, the endpoint path is remembered.
-- Model picker rows show compact hints.
+- Model picker provider headings show compact hints; individual model rows show only model names.
 - Switching models applies `high` once when the model offers it; a later manual effort choice is preserved.
 
 ## Commit style
@@ -32,7 +32,7 @@ Use a short imperative subject, for example:
 ```text
 feat: add generic Sub2API channel detection
 fix: re-probe custom endpoint after failure
-docs: explain model-picker hints
+docs: explain model-picker provider hints
 ```
 
 ## Issues

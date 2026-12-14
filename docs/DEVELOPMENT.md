@@ -14,7 +14,7 @@
 | `lib/usage.js` | Pure OpenCode Go quota normalization |
 | `lib/deepseek.js` | Pure DeepSeek API/account balance normalization |
 | `lib/channels.js` | Pure Sub2API candidates, response parsing, summaries |
-| `lib/client.js` | Client: composer badge, model-picker hint, preferred effort |
+| `lib/client.js` | Client: composer badge, provider-heading hints, preferred effort |
 | `cordis.patch.yml` | Adds the Host bundle |
 | `package.json` | DSH bundle/client manifests and scripts |
 | `test/*.test.js` | Node built-in tests |
@@ -27,7 +27,7 @@ npm test
 npm pack --dry-run
 ```
 
-The test suite currently covers 31 cases: provider switching, Go quota parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription responses, candidate URLs, model-label slot registration, and preferred `high` effort selection.
+The test suite currently covers 32 cases: provider switching, Go quota parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription responses, candidate URLs, model-label slot registration, provider-header hint mapping, and preferred `high` effort selection.
 
 ## Integration test
 
@@ -35,7 +35,7 @@ Use a separate conversation or test profile for model switching.
 
 1. Open a new session.
 2. Confirm the Go model shows the composer badge.
-3. Open the model selector and confirm compact hints appear on model rows once summaries load.
+3. Open the model selector and confirm compact hints appear next to provider headings, while model rows show only model names.
 4. Choose a `deepseek-account` model and confirm the wallet badge plus `无周期性重置`.
 5. Choose a custom Sub2API provider; confirm the badge identifies the display name and the popover shows balance/windows and a remembered query path.
 6. Switch back to Go; the old custom values must not remain.

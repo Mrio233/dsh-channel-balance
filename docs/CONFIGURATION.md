@@ -8,7 +8,7 @@
 - DeepSeek account wallet and DeepSeek API-key balance;
 - custom OpenAI-compatible providers that speak the Sub2API usage protocol.
 
-It also contributes a lightweight balance hint to model-picker rows and applies a preferred `high` reasoning effort after model switches when the model supports it.
+It also attaches a lightweight balance hint to provider headings in the model picker and applies a preferred `high` reasoning effort after model switches when the model supports it.
 
 ## Provider profile discovery
 
@@ -223,22 +223,21 @@ This is the desired behavior: normal requests hit one fixed path; abnormal failu
 - Unsupported/unconfigured: `未配置` or `读取失败`.
 - Hover/focus: popover with balance rows and/or quota rows, source, path-memory indicator, update time, and manual refresh.
 
-### Model-picker hint
+### Model-picker provider hint
 
-The plugin registers the DSH slot:
+The plugin uses DSH's `conversation.input.model.label` slot to tag each rendered model row with its provider id and stay subscribed to the summary store. Both the composer trigger and the model rows render clean model names only.
 
-```text
-conversation.input.model.label
-```
-
-For `placement === 'option'`, it renders the model name followed by a tertiary hint from the summary map:
+DSH has no dedicated provider-group slot. For provider headings, the plugin uses the model menu's stable `MenuGroup` markers (`data-menu-group` / `data-menu-group-heading`) together with the provider id from that group's model rows to append a tertiary hint beside each provider name:
 
 ```text
-gpt-6-astra   5h 80%
-grok-4.6      $12.34
+DeepSeek 账号     ¥8.71
+DeepSeek API      ¥8.71
+opencode-go       本月 74%
+codex             $74.64
+grok-破甲         $3.43
 ```
 
-The hint is fetched asynchronously from `/api/dsh-channel-balance/summaries` and cached for five minutes. It does not block the model menu.
+The hint is fetched asynchronously from `/api/dsh-channel-balance/summaries` and cached for five minutes. It does not block the model menu and is removed when the menu closes or the summary is unavailable.
 
 ## Preferred reasoning effort
 

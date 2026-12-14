@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Move model-picker balance/quota hints from individual model rows to provider group headings.
+- Keep model rows clean with only the model name; composer badge, Sub2API path memory, cache behavior, and preferred `high` reasoning are unchanged.
+
 ## 0.4.0
 
 - Rename the plugin and package to `dsh-channel-balance`.

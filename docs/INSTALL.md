@@ -18,7 +18,7 @@ This guide covers the recommended DSH Plugin Manager flow, the CLI flow, a fully
 3. Enter one of:
    - GitHub URL: `https://github.com/Mrio233/dsh-channel-balance`
    - Local checkout: `C:\work\dsh-channel-balance`
-   - Tarball: `C:\work\dsh-channel-balance-0.4.0.tgz`
+   - Tarball: `C:\work\dsh-channel-balance-0.4.1.tgz`
 4. Wait for the package inspection to show `dsh-channel-balance`.
 5. Install the package.
 6. Select **立即启用** / **Enable now** when offered.
@@ -43,7 +43,7 @@ dsh plugin --profile desktop add "github:Mrio233/dsh-channel-balance"
 dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance"
 
 # Tarball
-dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.4.0.tgz"
+dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.4.1.tgz"
 ```
 
 `dsh plugin` forwards `add` to pnpm. It installs the dependency but does **not** enable a bundle by itself. Then do one of the following:
@@ -118,7 +118,7 @@ After restart:
 1. Open a new session.
 2. Select an OpenCode Go model. The composer should show `Go · 5h X% · 周 Y% · 月 Z%`.
 3. Hover the badge and verify progress rows, reset countdowns, update time, and manual refresh.
-4. Open the model picker and confirm compact hints appear on model rows after summaries load.
+4. Open the model picker and confirm compact hints appear next to provider headings after summaries load, while model rows show only model names.
 5. Switch to a DeepSeek account/API model and confirm the balance view and `无周期性重置`.
 6. Switch to a custom Sub2API model (`codex`, `grok-破甲`, etc.) and confirm the badge switches without stale values; the first successful query stores its path for later requests.
 7. If the model exposes `high`, confirm the effort switches to high after the model switch.
@@ -175,4 +175,4 @@ Create a release tarball from a clean checkout:
 npm pack
 ```
 
-This produces `dsh-channel-balance-0.4.0.tgz`. Attach it to a GitHub release or install it through the plugin manager using its absolute path. Users still need the DSH Host to access the OpenCode, DeepSeek, or Sub2API usage API at runtime; the plugin does not bundle an offline copy of the provider service.
+This produces `dsh-channel-balance-0.4.1.tgz`. Attach it to a GitHub release or install it through the plugin manager using its absolute path. Users still need the DSH Host to access the OpenCode, DeepSeek, or Sub2API usage API at runtime; the plugin does not bundle an offline copy of the provider service.

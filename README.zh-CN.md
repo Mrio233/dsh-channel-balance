@@ -2,14 +2,14 @@
 
 一个面向 **DeepSeek Harness（DSH）** 的统一多渠道余额/额度插件。
 
-它在输入框添加跟随当前供应商的余额/额度徽标，在模型选择器每一行显示简略余额或额度，并支持自动识别自定义 Sub2API 渠道。
+它在输入框添加跟随当前供应商的余额/额度徽标，在模型选择器的供应商标题旁显示简略余额或额度，并支持自动识别自定义 Sub2API 渠道。
 
 ## 插件作用
 
 - **OpenCode Go**：显示 `5h`、周、月剩余额度与重置倒计时。
 - **DeepSeek**：显示已登录 DSH 账号或 `DEEPSEEK_API_KEY` 对应钱包的官方余额；展示总额、充值、赠送，不伪造周期限制。
 - **自定义 Sub2API 渠道**：自动读取 DSH 供应商配置中的 `baseURL` 与 `apiKeyEnv`，查询其 Sub2API 用量接口，按 `displayName` 显示钱包余额或额度/订阅窗口。
-- **模型选择器额度提示**：模型菜单打开后，每个模型行会显示简略提示，如 `本月 75%`、`¥8.75`、`$74.64`、`$3.43`。
+- **模型选择器供应商余额提示**：模型菜单打开后，每个供应商标题旁会显示简略提示，如 `本月 75%`、`¥8.75`、`$74.64`、`$3.43`；模型行本身只显示模型名称。
 - **查询路径记忆**：自定义渠道首次成功后记住该供应商的查询路径；后续只请求记忆路径，只有失败时才重新遍历全部候选路径。
 - **切换模型默认 high**：切换到新模型并完成选择后，如果该模型支持 `high` 推理等级且当前不是 high，会自动设为 `high`；之后同一模型下手动修改的等级不会被覆盖。
 - **克制的原生 UI**：透明输入框按钮、状态点、主题浮层、细分隔线，无渐变或广告卡。
@@ -74,13 +74,13 @@ baseURL 不以 /v1 结尾：
 
 ## 模型选择器额度提示与默认 high
 
-客户端注册 `conversation.input.model.label` slot。模型菜单打开时会请求：
+客户端注册 `conversation.input.model.label` slot，让每个模型行提供其供应商 id 并订阅摘要 store。DSH 没有单独的供应商分组 slot，因此插件把摘要附加到模型菜单的供应商分组标题旁（使用 DSH 稳定的 `data-menu-group-heading` 标记）；模型行保持干净，只显示模型名。模型菜单打开时会请求：
 
 ```text
 GET /api/dsh-channel-balance/summaries
 ```
 
-每个模型行根据当前供应商显示简略提示：
+每个供应商标题根据该供应商当前快照显示简略提示：
 
 - Go：剩余最低的窗口，如 `本月 75%`
 - DeepSeek：余额，如 `¥8.75`
@@ -88,7 +88,7 @@ GET /api/dsh-channel-balance/summaries
 - Sub2API 额度：剩余额度窗口
 - 缺失或失败：`未配置` / `读取失败`
 
-提示异步加载，不阻塞模型菜单。客户端会合并并发请求，并缓存摘要 5 分钟。
+提示异步加载，不阻塞模型菜单，并且只在菜单打开时附加到标题旁。客户端会合并并发请求，并缓存摘要 5 分钟。
 
 当用户通过模型选择器切换模型并等待选择完成后，如果新模型提供 `high` 推理等级且当前不是 `high`，插件会调用 DSH 正常的 `selectModel` 路径并传入 `reasoningEffort: 'high'`。同一模型后续手动修改的等级不会被覆盖；不支持 `high` 的模型保持默认。
 
@@ -98,7 +98,7 @@ GET /api/dsh-channel-balance/summaries
 DSH 模型选择器 / 输入框
         │ 当前供应商与模型
         ▼
-客户端：conversation.input.right 徽标 + conversation.input.model.label 额度提示
+客户端：conversation.input.right 徽标 + 模型选择器供应商标题额度提示
         │ 同源鉴权请求
         ▼
 Host 路由
@@ -116,7 +116,7 @@ Host 路由
 ### 刷新与缓存
 
 - 输入框自动刷新：5 分钟；点击徽标立即刷新。
-- 模型选择器摘要缓存：5 分钟，多行共享。
+- 模型选择器摘要缓存：5 分钟，各供应商标题共享。
 - Host 成功结果缓存：每供应商 5 分钟。
 - 手动刷新（`refresh=1`）：跳过 Host 结果缓存，但仍优先使用记忆路径。
 - 失败结果不缓存，下一轮刷新即可自动恢复。
@@ -141,7 +141,7 @@ dsh plugin --profile desktop add "github:Mrio233/dsh-channel-balance"
 ### 从 Release 压缩包安装
 
 ```powershell
-dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.4.0.tgz"
+dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.4.1.tgz"
 ```
 
 ## HTTP 路由
@@ -179,7 +179,7 @@ npm test
 npm pack --dry-run
 ```
 
-测试覆盖 31 个用例：OpenCode Go 解析、DeepSeek API/账号余额、Sub2API 钱包/额度/订阅解析、候选路径生成、供应商切换、模型标签 slot 注册，以及默认 `high` 推理选择。
+测试覆盖 32 个用例：OpenCode Go 解析、DeepSeek API/账号余额、Sub2API 钱包/额度/订阅解析、候选路径生成、供应商切换、模型标签 slot 注册、供应商标题提示映射，以及默认 `high` 推理选择。
 
 ## 许可证
 
