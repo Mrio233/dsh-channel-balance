@@ -29,7 +29,7 @@ Hover the badge for the detailed message.
 | `network_error` | Check Host DNS, proxy, firewall, and the provider host |
 | `invalid_response` | The gateway returned HTML/non-JSON; check proxy or gateway status |
 | `upstream_error` | Check authentication and the gateway's HTTP error |
-| `unexpected_response` | The gateway is not returning a recognized Sub2API shape |
+| `unexpected_response` | The gateway is not returning a recognized Sub2API or NewAPI shape |
 | `credential_missing` | Add the named credential |
 | `channel_unconfigured` | Add `baseURL` to the provider profile |
 
@@ -41,7 +41,8 @@ The plugin re-probes all candidates after a remembered path fails. Check:
 
 - the gateway host is online;
 - the provider key is valid;
-- `GET {baseURL}/v1/usage` returns JSON with `mode: quota_limited` or `mode: unrestricted`;
+- Sub2API: `GET {baseURL}/v1/usage` returns JSON with `mode: quota_limited` or `mode: unrestricted`;
+- NewAPI: `GET {baseURL}/v1/dashboard/billing/subscription` returns `object: billing_subscription` and `hard_limit_usd`, and `/v1/dashboard/billing/usage` returns numeric `total_usage`;
 - the cache file is writable:
 
 ```text

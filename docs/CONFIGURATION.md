@@ -6,7 +6,7 @@
 
 - OpenCode Go rolling quota;
 - DeepSeek account wallet and DeepSeek API-key balance;
-- custom OpenAI-compatible providers that speak the Sub2API usage protocol.
+- custom OpenAI-compatible providers that speak either the Sub2API usage protocol or the NewAPI / One API billing protocol.
 
 It also attaches a lightweight balance hint to provider headings in the model picker and applies a preferred `high` reasoning effort after model switches when the model supports it.
 
@@ -143,14 +143,17 @@ A winning endpoint is persisted in:
 %USERPROFILE%\.dsh\profiles\<profile>\.dsh-channel-balance\routes.json
 ```
 
-The file contains only provider ids and endpoint URLs, for example:
+The file contains only provider ids and endpoint locators, for example:
 
 ```json
 {
   "zijian": "https://zzjgpt.cc/v1/usage",
-  "grok-pojia": "https://api.aivkey.com/v1/usage"
+  "grok-pojia": "https://api.aivkey.com/v1/usage",
+  "newapi": "newapi:http://gateway/v1/dashboard/billing/subscription"
 }
 ```
+
+Sub2API entries are plain URLs; NewAPI entries carry the `newapi:` prefix.
 
 It never contains credentials, headers, response bodies, prompts, or session data.
 
@@ -213,6 +216,38 @@ This is the desired behavior: normal requests hit one fixed path; abnormal failu
 }
 ```
 
+## NewAPI auto-detection
+
+NewAPI / One API uses the same custom provider profile fields (`baseURL` + `apiKeyEnv`). After Sub2API candidates fail, the Host probes NewAPI subscription endpoints:
+
+```text
+baseURL ends in /v1:
+  /v1/dashboard/billing/subscription
+
+baseURL has no /v1:
+  /v1/dashboard/billing/subscription
+  /dashboard/billing/subscription
+```
+
+Once a subscription endpoint answers with `object: "billing_subscription"` and a numeric `hard_limit_usd`, the Host derives and requests:
+
+```text
+<same billing prefix>/usage    # /v1/dashboard/billing/usage or /dashboard/billing/usage
+/api/status                    # public status, optional
+```
+
+All requests use the provider's own API key as `Authorization: Bearer <apiKeyEnv value>`.
+
+Normalization:
+
+- `usage.total_usage` is in hundredths of the display unit, so `used = total_usage / 100`.
+- `/api/status` supplies `quota_display_type`: `USD`, `CNY`, or `TOKENS`. Missing or unavailable status defaults to `USD`.
+- Finite token: `remaining = hard_limit_usd - used`; the popover shows remaining, total limit, and used quota.
+- Unlimited token: NewAPI returns `hard_limit_usd = 100000000`; the plugin shows `无限` as the compact quota and `已用额度` in the popover instead of inventing a remaining balance.
+- The successful subscription endpoint is remembered with a `newapi:` prefix, for example `"newapi": "newapi:http://gateway/v1/dashboard/billing/subscription"`. Sub2API entries remain plain URLs and stay backward compatible.
+
+NewAPI responses are strict: non-JSON, HTTP errors, missing `hard_limit_usd`, or missing numeric `total_usage` are rejected as failures rather than displayed as balances.
+
 ## UI behavior
 
 ### Composer badge
@@ -220,6 +255,8 @@ This is the desired behavior: normal requests hit one fixed path; abnormal failu
 - `opencode-go`: metrics for `5h`, `周`, and `月`.
 - DeepSeek or custom wallet: a compact `余额` metric.
 - Custom quota/subscription: a compact lowest-window or balance hint.
+- NewAPI finite: a compact remaining balance, with `上限` and `已用` in the popover.
+- NewAPI unlimited: compact `额度 无限`, with `USD 已用额度` (or the site display unit) in the popover.
 - Unsupported/unconfigured: `未配置` or `读取失败`.
 - Hover/focus: popover with balance rows and/or quota rows, source, path-memory indicator, update time, and manual refresh.
 
@@ -304,4 +341,4 @@ All are exact, same-origin routes with `auth: 'required'`.
 | `unexpected_response` | JSON did not match any recognized balance/usage shape |
 | `internal_error` | Unexpected Host failure |
 
-Errors are returned without caching so the next click or refresh can recover.
+Errors are not written to the success cache. Background warm-up never retries a failed provider; summary reads and automatic badge refreshes stop retrying during the cooldown. A manual badge refresh can always recover immediately, and summary reads may retry one failed provider after five minutes.

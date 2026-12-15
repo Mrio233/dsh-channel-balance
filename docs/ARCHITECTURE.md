@@ -12,6 +12,7 @@ lib/index.js        Host: provider discovery, credential resolution, routes, cac
 lib/usage.js        Pure OpenCode Go quota normalization
 lib/deepseek.js     Pure DeepSeek API/account balance normalization
 lib/channels.js     Pure Sub2API candidate paths, response normalization, summaries
+lib/newapi.js       Pure NewAPI candidate paths, billing normalization, unlimited handling
 lib/client.js       Client: provider-aware badge, provider-heading hints, preferred effort
 ```
 
@@ -39,7 +40,7 @@ Provider routing:
 opencode-go         OpenCode quota endpoint
 deepseek-account    deepseekAccount.getBalance() → API-key fallback
 deepseek-official   DeepSeek balance endpoint
-custom              live DSH settings → baseURL + apiKeyEnv → Sub2API candidates
+custom              live DSH settings → baseURL + apiKeyEnv → Sub2API candidates → NewAPI candidates
 ```
 
 ### Provider discovery
@@ -62,7 +63,7 @@ The Host persists successful custom endpoints under the DSH profile:
 .dsh-channel-balance/routes.json
 ```
 
-The file contains provider id → endpoint URL only. Cached endpoints are tried first; on failure they are removed and the full candidate set is probed.
+The file contains provider id → endpoint locator only. Sub2API entries are plain URLs; NewAPI entries use a `newapi:` prefix. Cached entries are tried first; on failure they are removed and the full candidate set (Sub2API + NewAPI) is probed. NewAPI remembers the subscription endpoint and derives `/usage` plus `/api/status` from it.
 
 ### Result cache
 

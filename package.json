@@ -1,7 +1,7 @@
 {
   "name": "dsh-channel-balance",
-  "version": "0.4.2",
-  "description": "Unified DeepSeek Harness balance and usage badge for OpenCode Go, DeepSeek, and auto-detected Sub2API channels, with background-warmed provider-heading hints and preferred reasoning effort.",
+  "version": "0.5.0",
+  "description": "Unified DeepSeek Harness balance and usage badge for OpenCode Go, DeepSeek, and auto-detected Sub2API / NewAPI channels, with background-warmed provider-heading hints and preferred reasoning effort.",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -16,6 +16,7 @@
     "lib/usage.js",
     "lib/deepseek.js",
     "lib/channels.js",
+    "lib/newapi.js",
     "locale",
     "docs",
     "cordis.patch.yml",
@@ -24,7 +25,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "check": "node --check lib/index.js && node --check lib/usage.js && node --check lib/deepseek.js && node --check lib/channels.js && node --check lib/client.js",
+    "check": "node --check lib/index.js && node --check lib/usage.js && node --check lib/deepseek.js && node --check lib/channels.js && node --check lib/newapi.js && node --check lib/client.js",
     "test": "node --test"
   },
   "keywords": [

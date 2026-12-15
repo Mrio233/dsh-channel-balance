@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0
+
+- Add automatic detection and normalization for NewAPI / One API custom providers.
+- Query NewAPI via `/v1/dashboard/billing/subscription`, `/v1/dashboard/billing/usage`, and `/api/status` using the provider's existing `baseURL` and `apiKeyEnv`.
+- Support finite NewAPI quotas (remaining = total - used) and unlimited tokens (show unlimited plus used quota from `total_usage / 100`).
+- Support NewAPI display units USD, CNY, and TOKENS.
+- Remember NewAPI subscription endpoints with a `newapi:` prefix in `routes.json`; Sub2API entries stay backward compatible.
+- Show NewAPI source, unlimited status, used-quota label, and query-path memory in the composer badge and popover.
+- Add NewAPI parsing, host auto-detection, and client rendering tests.
+- Stop continuous requests for failed channels: background warm-up never retries failures, composer auto-refresh pauses on error, and retries require a manual click or a five-minute cooldown.
+
 ## 0.4.2
 
 - Warm all queryable providers in the Host background on startup and refresh expired caches without blocking the UI.

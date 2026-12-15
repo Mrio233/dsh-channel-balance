@@ -24,6 +24,7 @@ function createHarness({ currentProvider, pendingProvider, state, initialStates 
   }
   const context = {
     console,
+    URL,
     window: {
       __ModuleLoader__: {
         load: ({ factory }) => {
@@ -383,4 +384,64 @@ test('keeps model rows clean and resolves compact provider header hints', () => 
   const pendingHint = providerHeaderHint({ status: 'ready', values: {}, pending: ['zijian'] }, 'zijian')
   assert.equal(pendingHint.text, '加载中…')
   assert.equal(pendingHint.tone, 'muted')
+})
+
+test('renders finite and unlimited NewAPI provider summaries', () => {
+  const finite = {
+    phase: 'ready',
+    provider: 'newapi-test',
+    data: {
+      ok: true,
+      provider: 'newapi-test',
+      kind: 'newapi',
+      channel: 'newapi',
+      brand: 'newapi',
+      displayName: 'newapi',
+      source: 'newapi',
+      endpoint: 'http://gateway.example:3000/v1/dashboard/billing/subscription',
+      fetchedAt: '2026-12-16T00:00:00.000Z',
+      short: '$37.66',
+      tone: 'good',
+      unlimited: false,
+      currency: 'USD',
+      used: 12.34,
+      remaining: 37.66,
+      limit: 50,
+      balances: [{ currency: 'USD', total: 37.66, limit: 50, used: 12.34 }],
+    },
+  }
+  const h = createHarness({ currentProvider: 'newapi-test', state: finite, initialStates: [finite, true, false, now] })
+  const rendered = render(h, 'newapi-test')
+  const popover = findByClass(rendered, 'dsh-cb-popover')
+  assert.ok(popover)
+  const text = textOf(popover)
+  assert.match(text, /newapi/)
+  assert.match(text, /USD 可用余额/)
+  assert.match(text, /上限/)
+  assert.match(text, /已用/)
+  assert.match(text, /NewAPI/)
+  assert.match(text, /dashboard\/billing\/subscription/)
+
+  const unlimited = {
+    ...finite,
+    data: {
+      ...finite.data,
+      short: '无限',
+      tone: 'good',
+      unlimited: true,
+      used: 16194.95,
+      balances: [{ currency: 'USD', total: 16194.95, label: '已用额度' }],
+    },
+  }
+  const h2 = createHarness({ currentProvider: 'newapi-test', state: unlimited, initialStates: [unlimited, true, false, now] })
+  const rendered2 = render(h2, 'newapi-test')
+  const allText = textOf(rendered2)
+  assert.match(allText, /额度/)
+  assert.match(allText, /无限/)
+  const popover2 = findByClass(rendered2, 'dsh-cb-popover')
+  assert.ok(popover2)
+  const text2 = textOf(popover2)
+  assert.match(text2, /USD 已用额度/)
+  assert.match(text2, /无限额度/)
+  assert.match(text2, /NewAPI/)
 })

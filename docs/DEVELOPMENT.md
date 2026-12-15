@@ -14,6 +14,7 @@
 | `lib/usage.js` | Pure OpenCode Go quota normalization |
 | `lib/deepseek.js` | Pure DeepSeek API/account balance normalization |
 | `lib/channels.js` | Pure Sub2API candidates, response parsing, summaries |
+| `lib/newapi.js` | Pure NewAPI candidates, billing normalization, unlimited tokens |
 | `lib/client.js` | Client: composer badge, provider-heading hints, preferred effort |
 | `cordis.patch.yml` | Adds the Host bundle |
 | `package.json` | DSH bundle/client manifests and scripts |
@@ -27,7 +28,7 @@ npm test
 npm pack --dry-run
 ```
 
-The test suite currently covers 33 cases: provider switching, Go quota parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription responses, candidate URLs, model-label slot registration, provider-header and pending hint mapping, non-blocking Host summary responses, and preferred `high` effort selection.
+The test suite currently covers 41 cases: provider switching, Go quota parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription responses, NewAPI finite/unlimited and display-unit responses, candidate URLs, model-label slot registration, provider-header and pending hint mapping, non-blocking Host summary responses, failed-provider cooldown behavior, and preferred `high` effort selection.
 
 ## Integration test
 
@@ -37,7 +38,7 @@ Use a separate conversation or test profile for model switching.
 2. Confirm the Go model shows the composer badge.
 3. Open the model selector and confirm compact hints appear next to provider headings, while model rows show only model names. On a cold Host, headers fill in progressively from the background probes without delaying the menu.
 4. Choose a `deepseek-account` model and confirm the wallet badge plus `无周期性重置`.
-5. Choose a custom Sub2API provider; confirm the badge identifies the display name and the popover shows balance/windows and a remembered query path.
+5. Choose a custom Sub2API or NewAPI provider; confirm the badge identifies the display name and the popover shows balance/windows and a remembered query path. For NewAPI, confirm finite tokens show remaining balance while unlimited tokens show `无限` and used quota.
 6. Switch back to Go; the old custom values must not remain.
 7. On a model exposing `high`, verify the effort switches to high once; manually choosing another effort must stick.
 
