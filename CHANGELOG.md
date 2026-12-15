@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- Record thrown, timed-out, and credential-error background probes as failures so the warm-up loop and composer auto-refresh stop retrying them.
+- Keep manual badge refresh immediate; summary reads may retry one failed provider only after the five-minute cooldown.
+- Add a regression test for thrown probe failures (42 tests total).
+
 ## 0.5.0
 
 - Add automatic detection and normalization for NewAPI / One API custom providers.

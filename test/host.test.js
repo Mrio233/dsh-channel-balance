@@ -244,3 +244,69 @@ test('does not keep requesting a failed provider during the cooldown', async () 
     for (const cleanup of cleanups) cleanup()
   }
 })
+
+test('stops auto-retrying a provider whose probe throws', async () => {
+  let resolveCalls = 0
+  const routes = new Map()
+  const cleanups = []
+  const llm = {
+    listProviders: () => [{ id: 'throwing-test' }],
+    listConfigurableProviders: () => [{
+      provider: 'throwing-test',
+      displayName: 'throwing',
+      settingsNs: 'llm-pi-ai',
+      settingsPath: ['providers', 'throwing-test'],
+    }],
+  }
+  const settings = {
+    describe: () => [{
+      ns: 'llm-pi-ai',
+      value: {
+        providers: {
+          'throwing-test': {
+            baseURL: 'http://throwing.test/v1',
+            apiKeyEnv: 'THROWING_TEST_KEY',
+            displayName: 'throwing',
+          },
+        },
+      },
+    }],
+  }
+  const ctx = {
+    effect: fn => {
+      const result = fn()
+      if (typeof result === 'function') cleanups.push(result)
+      return result
+    },
+    webServer: {
+      register: config => {
+        routes.set(config.path, config)
+        return () => {}
+      },
+    },
+    get: name => name === 'llm' ? llm : name === 'settings' ? settings : name === 'profileContext' ? { name: 'test' } : undefined,
+    credentials: {
+      resolve: async () => {
+        resolveCalls += 1
+        throw new Error('credential backend unavailable')
+      },
+    },
+  }
+  try {
+    apply(ctx)
+    const route = routes.get('/api/dsh-channel-balance/summaries')
+    const first = await route.resource({})
+    const firstBody = await first.json()
+    assert.deepEqual([...firstBody.pending], ['throwing-test'])
+    await new Promise(resolve => setTimeout(resolve, 40))
+    assert.equal(resolveCalls, 1)
+
+    const second = await route.resource({})
+    const secondBody = await second.json()
+    assert.equal(secondBody.pending.length, 0)
+    assert.equal(secondBody.summaries['throwing-test'].short, '读取失败')
+    assert.equal(resolveCalls, 1, 'thrown probe failure must also enter cooldown')
+  } finally {
+    for (const cleanup of cleanups) cleanup()
+  }
+})

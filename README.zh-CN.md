@@ -144,7 +144,7 @@ Host 路由
 - 模型选择器摘要缓存：5 分钟，各供应商标题共享；后台探测未完成时客户端会渐进轮询更新。
 - Host 成功结果缓存：每供应商 5 分钟。
 - 手动刷新（`refresh=1`）：跳过 Host 结果缓存，但仍优先使用记忆路径。
-- 失败结果不写入成功缓存。失败渠道显示 `未配置` / `读取失败`，输入框自动刷新会暂停，后台预热也会停止重试该渠道。可点击徽标手动重试；摘要读取在 5 分钟冷却后最多重试一次。
+- 失败结果不写入成功缓存。失败渠道（HTTP/鉴权错误、超时或凭据异常）显示 `未配置` / `读取失败`，输入框自动刷新会暂停，后台预热也会停止重试该渠道。可点击徽标手动重试；摘要读取在 5 分钟冷却后最多重试一次。
 - 密钥只由 DSH Host 凭据服务解析，绝不发送到浏览器。
 
 ## 安装
@@ -166,7 +166,7 @@ dsh plugin --profile desktop add "github:Mrio233/dsh-channel-balance"
 ### 从 Release 压缩包安装
 
 ```powershell
-dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.5.0.tgz"
+dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.5.1.tgz"
 ```
 
 ## HTTP 路由
@@ -204,7 +204,7 @@ npm test
 npm pack --dry-run
 ```
 
-测试覆盖 41 个用例：OpenCode Go 解析、DeepSeek API/账号余额、Sub2API 钱包/额度/订阅解析、候选路径生成、供应商切换、模型标签 slot 注册、供应商标题提示映射，以及默认 `high` 推理选择。
+测试覆盖 42 个用例：OpenCode Go 解析、DeepSeek API/账号余额、Sub2API 钱包/额度/订阅解析、候选路径生成、供应商切换、模型标签 slot 注册、供应商标题提示映射，以及默认 `high` 推理选择。
 
 ## 许可证
 

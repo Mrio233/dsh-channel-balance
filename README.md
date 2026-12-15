@@ -144,7 +144,7 @@ Host routes
 - Model-picker summaries: five minutes, shared across provider headings, with progressive polling while background probes remain pending.
 - Host success cache: five minutes per provider.
 - Manual refresh (`refresh=1`): bypasses the Host success cache but still uses the remembered endpoint first.
-- Errors are not written to the success cache. A failed provider is shown as `未配置` / `读取失败`, the composer auto-refresh pauses, and background warm-up stops retrying it. Retry manually by clicking the badge; summary reads may retry once after a five-minute cooldown.
+- Errors are not written to the success cache. A failed provider (HTTP/auth error, timeout, or thrown credential error) is shown as `未配置` / `读取失败`, the composer auto-refresh pauses, and background warm-up stops retrying it. Retry manually by clicking the badge; summary reads may retry once after a five-minute cooldown.
 - Static host-only credentials: keys are resolved by DSH's credential service and never sent to the browser.
 
 ## Install
@@ -166,7 +166,7 @@ Then enable the plugin and restart DSH if the Host route was not already loaded.
 ### From a release tarball
 
 ```powershell
-dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.5.0.tgz"
+dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.5.1.tgz"
 ```
 
 ## HTTP routes
@@ -204,7 +204,7 @@ npm test
 npm pack --dry-run
 ```
 
-The test suite covers 41 cases across OpenCode Go parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription parsing, candidate endpoint generation, provider switching, model-label slot registration, provider-header hint mapping, and preferred `high` effort selection.
+The test suite covers 42 cases across OpenCode Go parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription parsing, candidate endpoint generation, provider switching, model-label slot registration, provider-header hint mapping, and preferred `high` effort selection.
 
 ## License
 

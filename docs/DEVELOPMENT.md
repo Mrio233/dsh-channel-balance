@@ -28,7 +28,7 @@ npm test
 npm pack --dry-run
 ```
 
-The test suite currently covers 41 cases: provider switching, Go quota parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription responses, NewAPI finite/unlimited and display-unit responses, candidate URLs, model-label slot registration, provider-header and pending hint mapping, non-blocking Host summary responses, failed-provider cooldown behavior, and preferred `high` effort selection.
+The test suite currently covers 42 cases: provider switching, Go quota parsing, DeepSeek API/account balances, Sub2API wallet/quota/subscription responses, NewAPI finite/unlimited and display-unit responses, candidate URLs, model-label slot registration, provider-header and pending hint mapping, non-blocking Host summary responses, failed-provider cooldown behavior, and preferred `high` effort selection.
 
 ## Integration test
 
