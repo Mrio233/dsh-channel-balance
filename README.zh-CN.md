@@ -166,7 +166,7 @@ dsh plugin --profile desktop add "github:Mrio233/dsh-channel-balance"
 ### 从 Release 压缩包安装
 
 ```powershell
-dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.5.1.tgz"
+dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.5.2.tgz"
 ```
 
 ## HTTP 路由

@@ -30,7 +30,7 @@ Get-ChildItem $repo -Recurse -File -Include *.md |
 ```bash
 git config user.name "你的名字"
 git config user.email "you@example.com"
-git commit -m "Initial release v0.5.1"
+git commit -m "Initial release v0.5.2"
 ```
 
 ## 3. 创建 GitHub 仓库
@@ -58,14 +58,14 @@ gh repo create dsh-channel-balance --public --source=. --remote=origin --push
 已经生成了：
 
 ```text
-dist/dsh-channel-balance-0.5.1.tgz
+dist/dsh-channel-balance-0.5.2.tgz
 ```
 
 `dist/` 和 `*.tgz` 已被 `.gitignore` 排除，应该作为 GitHub Release 附件上传，而不是提交进源码：
 
 ```bash
-gh release create v0.5.1 dist/dsh-channel-balance-0.5.1.tgz \
-  --title "v0.5.1" \
+gh release create v0.5.2 dist/dsh-channel-balance-0.5.2.tgz \
+  --title "v0.5.2" \
   --notes-file CHANGELOG.md
 ```
 

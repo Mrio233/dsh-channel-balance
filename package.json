@@ -1,6 +1,6 @@
 {
   "name": "dsh-channel-balance",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Unified DeepSeek Harness balance and usage badge for OpenCode Go, DeepSeek, and auto-detected Sub2API / NewAPI channels, with background-warmed provider-heading hints and preferred reasoning effort.",
   "type": "module",
   "license": "MIT",

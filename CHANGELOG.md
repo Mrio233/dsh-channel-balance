@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- Remove a wall-clock timing assertion from the non-blocking summary-route test so it cannot flake on slower Node 22 CI runners.
+- Runtime behavior is unchanged from 0.5.1: failed, timed-out, and throwing probes stop background and automatic retries until manual refresh or cooldown.
+
 ## 0.5.1
 
 - Record thrown, timed-out, and credential-error background probes as failures so the warm-up loop and composer auto-refresh stop retrying them.

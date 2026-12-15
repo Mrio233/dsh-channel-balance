@@ -166,7 +166,7 @@ Then enable the plugin and restart DSH if the Host route was not already loaded.
 ### From a release tarball
 
 ```powershell
-dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.5.1.tgz"
+dsh plugin --profile desktop add "C:\path\to\dsh-channel-balance-0.5.2.tgz"
 ```
 
 ## HTTP routes

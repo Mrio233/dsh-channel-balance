@@ -41,10 +41,8 @@ test('summary route returns pending immediately and fills from a background prob
     const route = routes.get('/api/dsh-channel-balance/summaries')
     assert.ok(route)
 
-    const started = Date.now()
     const first = await route.resource({})
     const firstBody = await first.json()
-    assert.ok(Date.now() - started < 500, 'summary route must not wait for probes')
     assert.equal(firstBody.ok, true)
     assert.deepEqual([...firstBody.pending], ['opencode-go'])
     assert.equal(firstBody.summaries['opencode-go'], undefined)

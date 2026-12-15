@@ -16,7 +16,7 @@
 3. 输入以下任一地址：
    - GitHub 地址：`https://github.com/Mrio233/dsh-channel-balance`
    - 本地目录：`C:\work\dsh-channel-balance`
-   - tarball：`C:\work\dsh-channel-balance-0.5.1.tgz`
+   - tarball：`C:\work\dsh-channel-balance-0.5.2.tgz`
 4. 等待检查结果显示 `dsh-channel-balance`。
 5. 安装。
 6. 出现 **立即启用** 时选择它。
@@ -39,7 +39,7 @@ dsh plugin --profile desktop add "github:Mrio233/dsh-channel-balance"
 dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance"
 
 # tarball
-dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.5.1.tgz"
+dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.5.2.tgz"
 ```
 
 `dsh plugin` 只是把 `add` 转交给 pnpm；它不会自动把组合包加入 `dsh.profile.bundles`。安装后请：
@@ -174,4 +174,4 @@ dsh plugin --profile desktop add "file:C:\work\dsh-channel-balance-0.5.1.tgz"
 npm pack
 ```
 
-会生成 `dsh-channel-balance-0.5.1.tgz`。可以把它附加到 GitHub Release，也可以在插件管理器中用绝对路径安装。注意：插件本身不需要联网即可安装，但运行时 Host 仍必须能访问 OpenCode, DeepSeek, or Sub2API usage API。
+会生成 `dsh-channel-balance-0.5.2.tgz`。可以把它附加到 GitHub Release，也可以在插件管理器中用绝对路径安装。注意：插件本身不需要联网即可安装，但运行时 Host 仍必须能访问 OpenCode, DeepSeek, or Sub2API usage API。

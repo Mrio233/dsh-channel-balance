@@ -30,7 +30,7 @@ The checkout has already been initialized with branch `main` and the files are s
 ```bash
 git config user.name "Your Name"
 git config user.email "you@example.com"
-git commit -m "Initial release v0.5.1"
+git commit -m "Initial release v0.5.2"
 ```
 
 ## 3. Create the GitHub repository
@@ -58,14 +58,14 @@ Use `--private` if you do not want to publish yet.
 A pack tarball was generated at:
 
 ```text
-dist/dsh-channel-balance-0.5.1.tgz
+dist/dsh-channel-balance-0.5.2.tgz
 ```
 
 It is intentionally ignored by Git; attach it to a GitHub Release instead of committing it:
 
 ```bash
-gh release create v0.5.1 dist/dsh-channel-balance-0.5.1.tgz \
-  --title "v0.5.1" \
+gh release create v0.5.2 dist/dsh-channel-balance-0.5.2.tgz \
+  --title "v0.5.2" \
   --notes-file CHANGELOG.md
 ```
 
